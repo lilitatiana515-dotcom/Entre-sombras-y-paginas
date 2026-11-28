@@ -25,6 +25,7 @@
         <a href="#catalogo">Catálogo</a>
         <a href="#gamificacion">Minijuego</a>
         <a href="#estanteria">Mi Estantería (<span id="countEstanteria">0</span>)</a>
+        <button id="accountNavLink" class="nav-account-link" type="button" aria-label="Iniciar sesión o crear una cuenta" aria-haspopup="dialog" aria-controls="accountDialog" aria-expanded="false">Entrar / Registrarse</button>
       </nav>
     </div>
   </header>
@@ -45,12 +46,21 @@
   <!-- Módulo Recomendador Emocional -->
   <section id="recomendador" class="section-dark">
     <div class="container">
-      <h2 class="section-title">Asistente de Recomendación Emocional</h2>
-      <p class="section-subtitle">Cuéntanos cómo te sientes hoy y hacia qué emoción quieres caminar.</p>
+      <div class="recommender-heading">
+        <span class="recommender-sigil" aria-hidden="true">✦</span>
+        <div class="recommender-intro">
+          <span class="recommender-eyebrow">Brújula literaria · sugerencias personalizadas</span>
+          <h2 class="section-title">Asistente de Recomendación Emocional</h2>
+          <p class="section-subtitle">Elige cómo te sientes y hacia dónde quieres ir; buscaremos historias del catálogo que acompañen ese recorrido.</p>
+        </div>
+      </div>
       
       <form id="formRecomendador" class="recommender-box">
         <div class="form-group">
-          <label for="animoActual">¿Cómo te sientes ahora?</label>
+          <label class="recommender-label" for="animoActual">
+            <span class="recommender-step" aria-hidden="true">01</span>
+            <span><span class="recommender-step-title">Punto de partida</span>¿Cómo te sientes ahora?</span>
+          </label>
           <select id="animoActual" required>
             <option value="">Selecciona tu estado...</option>
             <option value="Triste">Triste / Melancólico</option>
@@ -61,7 +71,10 @@
         </div>
 
         <div class="form-group">
-          <label for="animoDeseado">¿Cómo quieres sentirte al terminar?</label>
+          <label class="recommender-label" for="animoDeseado">
+            <span class="recommender-step" aria-hidden="true">02</span>
+            <span><span class="recommender-step-title">Destino emocional</span>¿Cómo quieres sentirte al terminar?</span>
+          </label>
           <select id="animoDeseado" required>
             <option value="">Selecciona el impacto...</option>
             <option value="Reconfortado">Reconfortado y en paz</option>
@@ -71,9 +84,10 @@
           </select>
         </div>
 
-        <button type="submit" class="btn-primary">Buscar Recomendación</button>
+        <button type="submit" class="btn-primary">Encontrar mi próxima lectura</button>
       </form>
 
+      <p id="estadoRecomendador" class="recommender-status" role="status" aria-live="polite" hidden></p>
       <div id="resultadoRecomendador" class="grid-libros mt-2"></div>
     </div>
   </section>
@@ -138,10 +152,63 @@
     </div>
   </section>
 
+  <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle">
+    <div class="account-dialog-content">
+      <button id="closeAccountDialog" class="modal-close" type="button" aria-label="Cerrar acceso a la cuenta">&times;</button>
+      <h2 id="accountTitle" class="section-title">Tu rincón de lectura</h2>
+      <p class="section-subtitle">Crea una cuenta o inicia sesión para comenzar tu espacio personal.</p>
+
+      <div class="account-panel">
+        <p id="accountStatus" class="account-status" role="status" aria-live="polite" hidden></p>
+
+        <div id="accountForms">
+          <div class="account-tabs" role="tablist" aria-label="Acceso a tu cuenta">
+            <button id="loginTab" class="account-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="loginForm" tabindex="0">Iniciar sesión</button>
+            <button id="registerTab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="registerForm" tabindex="-1">Crear cuenta</button>
+          </div>
+
+          <form id="loginForm" class="account-form" role="tabpanel" aria-labelledby="loginTab">
+            <div class="form-group">
+              <label for="loginEmail">Correo electrónico</label>
+              <input id="loginEmail" name="email" type="email" autocomplete="email" maxlength="254" required />
+            </div>
+            <div class="form-group">
+              <label for="loginPassword">Contraseña</label>
+              <input id="loginPassword" name="password" type="password" autocomplete="current-password" maxlength="128" required />
+            </div>
+            <button class="btn-primary" type="submit">Entrar</button>
+          </form>
+
+          <form id="registerForm" class="account-form" role="tabpanel" aria-labelledby="registerTab" hidden>
+            <div class="form-group">
+              <label for="registerName">Nombre</label>
+              <input id="registerName" name="nombre" type="text" autocomplete="name" maxlength="80" required />
+            </div>
+            <div class="form-group">
+              <label for="registerEmail">Correo electrónico</label>
+              <input id="registerEmail" name="email" type="email" autocomplete="email" maxlength="254" required />
+            </div>
+            <div class="form-group">
+              <label for="registerPassword">Contraseña (mínimo 8 caracteres)</label>
+              <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+            </div>
+            <button class="btn-primary" type="submit">Crear mi cuenta</button>
+          </form>
+        </div>
+
+        <div id="accountSignedIn" class="account-signed-in" hidden>
+          <p>Hola, <strong id="accountName"></strong>.</p>
+          <p id="accountEmail" class="account-email"></p>
+          <button id="logoutButton" class="btn-secondary" type="button">Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Modal de Ficha Detallada del Libro -->
-  <div id="modalLibro" class="modal" aria-hidden="true">
+  <div id="modalLibro" class="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" aria-describedby="modalSinopsis">
     <div class="modal-content">
-      <button class="modal-close" id="cerrarModal">&times;</button>
+      <button class="modal-close" id="cerrarModal" type="button" aria-label="Cerrar ficha del libro">&times;</button>
       <div id="detalleLibroContenido"></div>
     </div>
   </div>

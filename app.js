@@ -9,8 +9,121 @@ const contadorLibros = document.getElementById("contadorLibros");
 const buscador = document.getElementById("buscador");
 const filtroGenero = document.getElementById("filtroGenero");
 const filtroIntensidad = document.getElementById("filtroIntensidad");
+const estadoRecomendador = document.getElementById("estadoRecomendador");
+const accountForms = document.getElementById("accountForms");
+const accountSignedIn = document.getElementById("accountSignedIn");
+const accountStatus = document.getElementById("accountStatus");
+const accountNavLink = document.getElementById("accountNavLink");
+const accountDialog = document.getElementById("accountDialog");
+const closeAccountDialog = document.getElementById("closeAccountDialog");
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const loginTab = document.getElementById("loginTab");
+const registerTab = document.getElementById("registerTab");
 const modalLibro = document.getElementById("modalLibro");
 const detalleLibroContenido = document.getElementById("detalleLibroContenido");
+const cerrarModal = document.getElementById("cerrarModal");
+let elementoConFocoPrevio = null;
+let overflowBodyPrevio = "";
+const titulosAlternativosPortada = {
+  "El olvido más dulce": "The Sweetest Oblivion",
+  "The Ritual": "The Ritual: A Dark College Romance",
+  "La hipótesis del amor": "The Love Hypothesis",
+  "La Ciudad de los Vientos (Mile High)": "Mile High",
+  "Rojo, blanco y sangre azul": "Red, White & Royal Blue",
+  "Una corte de rosas y espinas": "A Court of Thorns and Roses",
+  "Alas de sangre": "Fourth Wing",
+  "Seis de cuervos": "Six of Crows",
+  "El reino de los malvados": "Kingdom of the Wicked",
+  "Una magia más oscura": "A Darker Shade of Magic",
+  "Una herencia en juego": "The Inheritance Games",
+  "La paciente silenciosa": "The Silent Patient",
+  "Asesinato para principiantes": "A Good Girl's Guide to Murder",
+  "Si fuéramos villanos": "If We Were Villains",
+  "Los seis de Atlas": "The Atlas Six",
+  "La novena casa": "Ninth House",
+  "Rey de la ira": "King of Wrath",
+  "La química del amor": "Love on the Brain",
+  "Jaque mate al amor": "Check & Mate",
+  "Una corte de niebla y furia": "A Court of Mist and Fury",
+  "Trono de cristal": "Throne of Glass",
+  "Ciudad Medialuna": "House of Earth and Blood",
+  "Alas de hierro": "Iron Flame",
+  "Alas de ónix": "Onyx Storm",
+  "Sombra y hueso": "Shadow and Bone",
+  "El príncipe cruel": "The Cruel Prince",
+  "De sangre y cenizas": "From Blood and Ash",
+  "El nombre del viento": "The Name of the Wind",
+  "Nacidos de la bruma: El imperio final": "The Final Empire",
+  "El archivo de las tormentas: El camino de los reyes": "The Way of Kings",
+  "La canción de Aquiles": "The Song of Achilles",
+  "Érase una vez un corazón roto": "Once Upon a Broken Heart",
+  "Los hermanos Hawthorne": "The Brothers Hawthorne",
+  "La pareja de al lado": "The Couple Next Door",
+  "La chica del tren": "The Girl on the Train",
+  "Perdida": "Gone Girl",
+  "Heridas abiertas": "Sharp Objects",
+  "La asistenta": "The Housemaid",
+  "El psicoanalista": "The Analyst",
+  "La verdad sobre el caso Harry Quebert": "The Truth About the Harry Quebert Affair",
+  "El club del crimen de los jueves": "The Thursday Murder Club",
+  "Diez negritos": "And Then There Were None",
+  "Asesinato en el Orient Express": "Murder on the Orient Express",
+  "La sombra del viento": "The Shadow of the Wind",
+  "El jilguero": "The Goldfinch",
+  "Una educación mortal": "A Deadly Education",
+  "Acoso en las aulas (The Maidens)": "The Maidens",
+  "La sociedad de los poetas muertos": "Dead Poets Society",
+  "El retrato de Dorian Gray": "The Picture of Dorian Gray",
+  "La historiadora": "The Historian",
+  "El club Dante": "The Dante Club"
+};
+const portadasOpenLibraryPorTitulo = {
+  "El secreto": 744854,
+  "La lectura del verano": 9426296,
+  "Gente que conocemos en vacaciones": 10476782,
+  "Mejor que en las películas": 11182600,
+  "La puerta de los diez mil": 14357966,
+  "La lección": 23132,
+  "Vicious (Una obsesión perversa)": 7410937,
+  "El mentalista": 12619367
+};
+const portadasLocalesPorTitulo = {
+  "Babel": "Babel.jpg",
+  "Bound by Honor": "Bound by Honor.jpg",
+  "Circe": "Circe.jpg",
+  "Corrupt": "Corrupt.jpg",
+  "De sangre y cenizas": "De sangre y cenizas.jpg",
+  "Den of Vipers": "Den of Vipers.jpg",
+  "Diez negritos": "Diez negritos.jpg",
+  "Does It Hurt?": "Does It Hurt.jpg",
+  "El archivo de las tormentas: El camino de los reyes": "El archivo de las tormentas.jpg",
+  "El príncipe cruel": "El príncipe cruel.jpg",
+  "Credence": "Credence.jpg",
+  "Farsa de amor a la española": "Farsasdeamor.jpg",
+  "Frankenstein": "Frankenstein.jpg",
+  "La hipótesis del amor": "hipotesis_del_amor.jpg",
+  "Hooked": "Hooked.jpg",
+  "Los señores de la muerte": "inmortalidad.jpg",
+  "La pareja de al lado": "La pareja de al lado.jpg",
+  "La química del amor": "La química del amor.jpg",
+  "La sociedad de los poetas muertos": "La sociedad de los poetas muertosjpg.jpg",
+  "La novena casa": "lanovenacasa.jpg",
+  "La lista de invitados": "La_Lista_de_invitado.jpg",
+  "Muerte en la nieve": "muerteenlanievejpg.jpg",
+  "Nacidos de la bruma: El imperio final": "Nacidos de la bruma.jpg",
+  "Punk 57": "punk57.jpg",
+  "Scarred": "Scarred.jpg",
+  "Si fuéramos villanos": "sifueravillanosjpg.jpg",
+  "The Sinner": "sinner.jpg",
+  "Sombra y hueso": "Sombra y hueso.jpg",
+  "The Right Move": "The Right Move.jpg",
+  "The Ritual": "The_Ritualjpg.jpg",
+  "Twisted Games": "Twisted Games.jpg",
+  "Twisted Love": "twisted_Love.jpg",
+  "Una corte de rosas y espinas": "Una corte de rosas y espinasjpg.jpg",
+  "Verity": "Verity.jpg"
+};
 
 // Menú Hamburguesa Móvil
 document.getElementById("menuToggle").addEventListener("click", () => {
@@ -33,17 +146,58 @@ async function cargarCatalogo() {
 }
 
 // Renderizar Tarjetas
-function crearTarjetaHTML(libro, esEstanteria = false) {
+function obtenerFuentesPortada(libro) {
+  const tituloPortada = titulosAlternativosPortada[libro.titulo] || libro.titulo;
+  const portadaOpenLibraryId = portadasOpenLibraryPorTitulo[libro.titulo];
+  const urlRemota = portadaOpenLibraryId
+    ? `https://covers.openlibrary.org/b/id/${portadaOpenLibraryId}-M.jpg?default=false`
+    : `https://covers.openlibrary.org/b/title/${encodeURIComponent(tituloPortada)}-M.jpg?default=false`;
+  const portadaLocal = portadasLocalesPorTitulo[libro.titulo];
+  const url = portadaLocal
+    ? `imagenes/${encodeURIComponent(portadaLocal)}`
+    : urlRemota;
+  return { url, urlRemota, tienePortadaLocal: Boolean(portadaLocal) };
+}
+
+function crearImagenPortadaHTML(libro, clase = "", carga = "lazy") {
+  const { url, urlRemota, tienePortadaLocal } = obtenerFuentesPortada(libro);
+  return `
+    <img
+      ${clase ? `class="${clase}"` : ""}
+      src="${url}"
+      ${tienePortadaLocal ? `data-fallback-src="${urlRemota}"` : ""}
+      alt="Portada de ${escaparHTML(libro.titulo)}"
+      loading="${carga}"
+      onload="if (this.naturalWidth <= 1 || this.naturalHeight <= 1) { if (this.dataset.fallbackSrc) { const fallback = this.dataset.fallbackSrc; this.dataset.fallbackSrc = ''; this.src = fallback; } else { this.hidden = true; this.nextElementSibling.hidden = false; } } else { this.nextElementSibling.hidden = true; }"
+      onerror="if (this.dataset.fallbackSrc) { const fallback = this.dataset.fallbackSrc; this.dataset.fallbackSrc = ''; this.src = fallback; } else { this.hidden = true; this.nextElementSibling.hidden = false; }"
+    >
+  `;
+}
+
+function crearTarjetaHTML(libro, esEstanteria = false, explicacion = "", cargaPortada = "lazy") {
   const estrellas = "★".repeat(libro.intensidad) + "☆".repeat(5 - libro.intensidad);
+  const explicacionHTML = explicacion
+    ? `<p class="recommendation-reason"><strong>Por qué podría encajarte:</strong> ${escaparHTML(explicacion)}</p>`
+    : "";
   return `
     <article class="card-libro">
-      <div class="card-cover">
-        <span>${libro.titulo}</span>
-      </div>
+      <button
+        class="card-cover-button"
+        type="button"
+        aria-label="Abrir ficha de ${escaparHTML(libro.titulo)}"
+        aria-haspopup="dialog"
+        onclick="verDetalle(${libro.id})"
+      >
+        <div class="card-cover">
+          ${crearImagenPortadaHTML(libro, "", cargaPortada)}
+          <span>${escaparHTML(libro.titulo)}</span>
+        </div>
+      </button>
       <div class="card-body">
-        <span class="badge-genero">${libro.genero}</span>
-        <h3 class="card-title">${libro.titulo}</h3>
-        <p class="card-author">${libro.autor} (${libro.anio})</p>
+        <span class="badge-genero">${escaparHTML(libro.genero)}</span>
+        <h3 class="card-title">${escaparHTML(libro.titulo)}</h3>
+        <p class="card-author">${escaparHTML(libro.autor)} · Ritmo: ${escaparHTML(libro.ritmo || "No especificado")}</p>
+        ${explicacionHTML}
         <p class="intensidad-tag">Intensidad: ${estrellas}</p>
         <div class="card-actions">
           <button class="btn-secondary" onclick="verDetalle(${libro.id})">Ver ficha</button>
@@ -99,60 +253,218 @@ buscador.addEventListener("input", aplicarFiltros);
 filtroGenero.addEventListener("change", aplicarFiltros);
 filtroIntensidad.addEventListener("change", aplicarFiltros);
 
-// Recomendador Emocional
-document.getElementById("formRecomendador").addEventListener("submit", (e) => {
+// Recomendador Emocional: TensorFlow ordena las obras y Gemini explica la selección.
+document.getElementById("formRecomendador").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const actual = document.getElementById("animoActual").value;
-  const deseado = document.getElementById("animoDeseado").value;
+  const estadoActual = document.getElementById("animoActual").value;
+  const estadoDeseado = document.getElementById("animoDeseado").value;
   const contenedor = document.getElementById("resultadoRecomendador");
+  const formulario = e.currentTarget;
+  const boton = formulario.querySelector('button[type="submit"]');
+  const textoBoton = boton.textContent;
 
-  const sugeridos = librosDB.filter(
-    l => l.animoInicial === actual && l.animoResultado === deseado
-  );
+  boton.disabled = true;
+  boton.textContent = "Consultando la brújula...";
+  formulario.setAttribute("aria-busy", "true");
+  contenedor.replaceChildren();
+  estadoRecomendador.hidden = true;
 
-  const resultadosFinales = sugeridos.length > 0
-    ? sugeridos
-    : librosDB.filter(l => l.animoInicial === actual || l.animoResultado === deseado);
+  try {
+    const respuesta = await fetch("/api/recomendaciones", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ estadoActual, estadoDeseado })
+    });
 
-  contenedor.innerHTML = resultadosFinales.slice(0, 4).map(l => crearTarjetaHTML(l)).join("");
+    let datos;
+    try {
+      datos = await respuesta.json();
+    } catch {
+      throw new Error("El servidor devolvió una respuesta inválida.");
+    }
+
+    if (!respuesta.ok) {
+      throw new Error(datos.error || "No se pudo completar la recomendación.");
+    }
+
+    const tarjetas = datos.recomendaciones.map(recomendacion => {
+      const libro = librosDB.find(obra => obra.id === recomendacion.id);
+      if (!libro) {
+        throw new Error("La recomendación incluyó una obra que no está en el catálogo.");
+      }
+      return crearTarjetaHTML(libro, false, recomendacion.explicacion, "eager");
+    });
+
+    contenedor.innerHTML = tarjetas.join("");
+    if (datos.fuente === "gemini") {
+      estadoRecomendador.textContent = datos.introduccion;
+      estadoRecomendador.className = "recommender-status is-gemini";
+      estadoRecomendador.hidden = false;
+    } else {
+      estadoRecomendador.textContent = "";
+      estadoRecomendador.hidden = true;
+    }
+  } catch (error) {
+    console.error("Error al generar recomendaciones:", error);
+    estadoRecomendador.textContent = error instanceof TypeError
+      ? "No pudimos conectar con el servidor. Comprueba que esté iniciado e inténtalo de nuevo."
+      : error.message;
+    estadoRecomendador.className = "recommender-status is-error";
+    estadoRecomendador.hidden = false;
+  } finally {
+    boton.disabled = false;
+    boton.textContent = textoBoton;
+    formulario.removeAttribute("aria-busy");
+  }
 });
 
-// Modal de Ficha Literaria (con renderizado seguro de tropes)
+function escaparHTML(valor) {
+  return String(valor).replace(/[&<>"']/g, caracter => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[caracter]);
+}
+
+function cerrarFichaLibro() {
+  if (!modalLibro.classList.contains("active")) return;
+
+  modalLibro.classList.remove("active");
+  modalLibro.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = overflowBodyPrevio;
+
+  if (elementoConFocoPrevio instanceof HTMLElement) {
+    elementoConFocoPrevio.focus();
+  }
+  elementoConFocoPrevio = null;
+}
+
+// Modal de Ficha Literaria
 window.verDetalle = function(id) {
   const libro = librosDB.find(l => l.id === id);
-  if (!libro) return;
-
-  let tropesHTML = "";
-  if (Array.isArray(libro.tropes)) {
-    tropesHTML = libro.tropes.map(t => `<span class="trope-pill">${t}</span>`).join("");
-  } else if (typeof libro.tropes === "string") {
-    tropesHTML = libro.tropes.split(',').map(t => `<span class="trope-pill">${t.trim()}</span>`).join("");
+  if (!libro) {
+    console.error(`No se encontró el libro con id ${id}.`);
+    return;
   }
 
+  const tropes = Array.isArray(libro.tropes)
+    ? libro.tropes
+    : typeof libro.tropes === "string"
+      ? libro.tropes.split(",")
+      : [];
+  const tropesHTML = tropes
+    .map(trope => trope.trim())
+    .filter(Boolean)
+    .map(trope => `<span class="trope-pill">${escaparHTML(trope)}</span>`)
+    .join("") || `<span class="detail-empty">Sin información disponible</span>`;
+  const titulo = escaparHTML(libro.titulo);
+  const inicial = escaparHTML(libro.titulo.trim().charAt(0) || "?");
+  const animo = escaparHTML(libro.animo || "No especificado");
+  const efecto = escaparHTML(libro.efecto || "No especificado");
+  const ritmo = escaparHTML(libro.ritmo || "No especificado");
+  const intensidad = Number(libro.intensidad);
+  const intensidadSegura = Number.isFinite(intensidad)
+    ? Math.min(5, Math.max(0, Math.round(intensidad)))
+    : 0;
+  const estrellas = "★".repeat(intensidadSegura) + "☆".repeat(5 - intensidadSegura);
+
   detalleLibroContenido.innerHTML = `
-    <span class="badge-genero">${libro.genero}</span>
-    <h2 style="margin-top:0.5rem;">${libro.titulo}</h2>
-    <p style="color:var(--text-muted); margin-bottom:1rem;">Por ${libro.autor} • ${libro.anio}</p>
-    <p>${libro.sinopsis}</p>
-    
-    <div style="margin-top:1rem;">
-      <strong>Tropes:</strong><br/>
-      ${tropesHTML}
+    <div class="detail-layout">
+      <aside class="detail-bookplate" aria-hidden="true">
+        ${crearImagenPortadaHTML(libro, "detail-cover-image")}
+        <div class="detail-bookplate-fallback">
+          <span>Archivo literario</span>
+          <strong>${inicial}</strong>
+          <span>Ritmo ${ritmo}</span>
+        </div>
+      </aside>
+
+      <div class="detail-main">
+        <p class="detail-kicker">Ficha de lectura</p>
+        <span class="badge-genero">${escaparHTML(libro.genero)}</span>
+        <h2 class="detail-title" id="modalTitulo">${titulo}</h2>
+        <p class="detail-byline">Por <strong>${escaparHTML(libro.autor)}</strong></p>
+
+        <div class="detail-meta">
+          <div class="detail-meta-item">
+            <span>Género</span>
+            <strong>${escaparHTML(libro.genero)}</strong>
+          </div>
+          <div class="detail-meta-item">
+            <span>Intensidad</span>
+            <strong>${escaparHTML(libro.intensidad)} / 5</strong>
+            <span class="detail-rating-stars" aria-label="${intensidadSegura} de 5 estrellas">${estrellas}</span>
+          </div>
+          <div class="detail-meta-item">
+            <span>Ritmo</span>
+            <strong>${ritmo}</strong>
+          </div>
+        </div>
+
+        <section class="detail-section">
+          <h3>Sobre la historia</h3>
+          <p class="detail-synopsis" id="modalSinopsis">${escaparHTML(libro.sinopsis || "Sin sinopsis disponible.")}</p>
+        </section>
+
+        <section class="detail-section">
+          <h3>Temas y tropes</h3>
+          <div class="detail-tropes">${tropesHTML}</div>
+        </section>
+
+        <p class="detail-mood"><strong>Ánimo:</strong> <em>${animo}</em><br><strong>Efecto:</strong> <em>${efecto}</em></p>
+
+        <div class="warning-box">
+          <h3>Advertencias de contenido</h3>
+          <p>${escaparHTML(libro.advertencias || "Sin advertencias registradas.")}</p>
+          <small>Lista orientativa; puede variar según la edición y no es exhaustiva.</small>
+        </div>
+
+        <button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">Guardar en mi estantería</button>
+      </div>
     </div>
-
-    <p style="margin-top:1rem;"><strong>Impacto Emocional:</strong> De <em>${libro.animoInicial}</em> a <em>${libro.animoResultado}</em></p>
-
-    <div class="warning-box">
-      <strong>⚠️ Advertencias de contenido:</strong> ${libro.advertencias}
-    </div>
-
-    <button class="btn-primary" onclick="guardarEstanteria(${libro.id})">Guardar en mi estantería</button>
   `;
+
+  elementoConFocoPrevio = document.activeElement;
+  overflowBodyPrevio = document.body.style.overflow;
   modalLibro.classList.add("active");
+  modalLibro.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  cerrarModal.focus();
 };
 
-document.getElementById("cerrarModal").addEventListener("click", () => {
-  modalLibro.classList.remove("active");
+cerrarModal.addEventListener("click", cerrarFichaLibro);
+
+modalLibro.addEventListener("click", evento => {
+  if (evento.target === modalLibro) cerrarFichaLibro();
+});
+
+document.addEventListener("keydown", evento => {
+  if (!modalLibro.classList.contains("active")) return;
+
+  if (evento.key === "Escape") {
+    cerrarFichaLibro();
+    return;
+  }
+
+  if (evento.key !== "Tab") return;
+  const elementosEnfocables = [...modalLibro.querySelectorAll(
+    'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+  )].filter(elemento => elemento.getClientRects().length > 0);
+  const primero = elementosEnfocables[0];
+  const ultimo = elementosEnfocables[elementosEnfocables.length - 1];
+
+  if (!primero || !ultimo) {
+    evento.preventDefault();
+    modalLibro.focus();
+  } else if (evento.shiftKey && document.activeElement === primero) {
+    evento.preventDefault();
+    ultimo.focus();
+  } else if (!evento.shiftKey && document.activeElement === ultimo) {
+    evento.preventDefault();
+    primero.focus();
+  }
 });
 
 // Estantería Personal (LocalStorage)
@@ -195,4 +507,167 @@ window.iniciarDemoJuego = function() {
   `;
 };
 
+function mostrarEstadoCuenta(mensaje, tipo = "") {
+  accountStatus.textContent = mensaje;
+  accountStatus.className = `account-status${tipo ? ` is-${tipo}` : ""}`;
+  accountStatus.hidden = !mensaje;
+}
+
+function mostrarCuenta(usuario) {
+  const autenticado = Boolean(usuario);
+  accountForms.hidden = autenticado;
+  accountSignedIn.hidden = !autenticado;
+  accountNavLink.textContent = autenticado ? "Mi cuenta" : "Entrar / Registrarse";
+  accountNavLink.setAttribute(
+    "aria-label",
+    autenticado ? "Ver mi cuenta" : "Iniciar sesión o crear una cuenta"
+  );
+  if (autenticado) {
+    document.getElementById("accountName").textContent = usuario.nombre;
+    document.getElementById("accountEmail").textContent = usuario.email;
+  }
+}
+
+accountNavLink.addEventListener("click", () => {
+  document.getElementById("navLinks").classList.remove("open");
+  if (!accountDialog.open) accountDialog.showModal();
+  accountNavLink.setAttribute("aria-expanded", "true");
+});
+
+closeAccountDialog.addEventListener("click", () => accountDialog.close());
+accountDialog.addEventListener("cancel", evento => {
+  evento.preventDefault();
+  accountDialog.close();
+});
+accountDialog.addEventListener("keydown", evento => {
+  if (evento.key === "Escape") {
+    evento.preventDefault();
+    accountDialog.close();
+  }
+});
+accountDialog.addEventListener("close", () => {
+  accountNavLink.setAttribute("aria-expanded", "false");
+  accountNavLink.focus();
+});
+accountDialog.addEventListener("click", evento => {
+  if (evento.target === accountDialog) accountDialog.close();
+});
+
+function seleccionarFormularioCuenta(modo) {
+  const mostrarRegistro = modo === "registro";
+  loginForm.hidden = mostrarRegistro;
+  registerForm.hidden = !mostrarRegistro;
+  loginTab.classList.toggle("is-active", !mostrarRegistro);
+  registerTab.classList.toggle("is-active", mostrarRegistro);
+  loginTab.setAttribute("aria-selected", String(!mostrarRegistro));
+  registerTab.setAttribute("aria-selected", String(mostrarRegistro));
+  loginTab.tabIndex = mostrarRegistro ? -1 : 0;
+  registerTab.tabIndex = mostrarRegistro ? 0 : -1;
+  mostrarEstadoCuenta("");
+}
+
+async function leerRespuestaCuenta(respuesta) {
+  try {
+    return await respuesta.json();
+  } catch {
+    throw new Error("El servidor devolvió una respuesta inválida.");
+  }
+}
+
+loginTab.addEventListener("click", () => seleccionarFormularioCuenta("inicio"));
+registerTab.addEventListener("click", () => seleccionarFormularioCuenta("registro"));
+document.querySelector(".account-tabs").addEventListener("keydown", evento => {
+  if (evento.key === "ArrowRight" || evento.key === "ArrowLeft") {
+    evento.preventDefault();
+    const modo = loginTab.getAttribute("aria-selected") === "true" ? "registro" : "inicio";
+    seleccionarFormularioCuenta(modo);
+    (modo === "registro" ? registerTab : loginTab).focus();
+  }
+});
+
+async function enviarFormularioCuenta(evento) {
+  evento.preventDefault();
+  const formulario = evento.currentTarget;
+  const esRegistro = formulario === registerForm;
+  const boton = formulario.querySelector('button[type="submit"]');
+  const textoOriginal = boton.textContent;
+  boton.disabled = true;
+  boton.textContent = esRegistro ? "Creando cuenta..." : "Iniciando sesión...";
+  mostrarEstadoCuenta("");
+
+  try {
+    const respuesta = await fetch(esRegistro ? "/api/auth/register" : "/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(new FormData(formulario)))
+    });
+    const datos = await leerRespuestaCuenta(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo completar la solicitud.");
+
+    mostrarCuenta(datos.usuario);
+    formulario.reset();
+    mostrarEstadoCuenta(
+      esRegistro ? `Tu cuenta está lista, ${datos.usuario.nombre}.` : `Qué gusto tenerte de vuelta, ${datos.usuario.nombre}.`,
+      "success"
+    );
+  } catch (error) {
+    console.error("Error en el acceso a la cuenta:", error);
+    mostrarEstadoCuenta(
+      error instanceof TypeError
+        ? "No pudimos conectar con el servidor. Inténtalo de nuevo."
+        : error.message,
+      "error"
+    );
+  } finally {
+    boton.disabled = false;
+    boton.textContent = textoOriginal;
+  }
+}
+
+loginForm.addEventListener("submit", enviarFormularioCuenta);
+registerForm.addEventListener("submit", enviarFormularioCuenta);
+
+async function cargarCuenta() {
+  try {
+    const respuesta = await fetch("/api/auth/me");
+    const datos = await leerRespuestaCuenta(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo consultar la sesión.");
+    mostrarCuenta(datos.usuario);
+  } catch (error) {
+    console.error("Error consultando la cuenta:", error);
+    mostrarEstadoCuenta(
+      error instanceof TypeError
+        ? "No pudimos conectar con el servidor para consultar tu sesión."
+        : error.message,
+      "error"
+    );
+  }
+}
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  const boton = document.getElementById("logoutButton");
+  boton.disabled = true;
+  try {
+    const respuesta = await fetch("/api/auth/logout", { method: "POST" });
+    if (!respuesta.ok) {
+      const datos = await leerRespuestaCuenta(respuesta);
+      throw new Error(datos.error || "No se pudo cerrar la sesión.");
+    }
+    mostrarCuenta(null);
+    seleccionarFormularioCuenta("inicio");
+    mostrarEstadoCuenta("Has cerrado sesión.", "success");
+  } catch (error) {
+    console.error("Error cerrando sesión:", error);
+    mostrarEstadoCuenta(
+      error instanceof TypeError
+        ? "No pudimos conectar con el servidor. Inténtalo de nuevo."
+        : error.message,
+      "error"
+    );
+  } finally {
+    boton.disabled = false;
+  }
+});
+
 cargarCatalogo();
+cargarCuenta();
