@@ -643,11 +643,318 @@ input[type="text"]:focus {
     linear-gradient(145deg, #1d191a, #111);
   border: 1px solid rgba(199, 168, 107, 0.5);
   border-radius: 4px;
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  text-align: center;
+}
+
+.game-shell {
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+.game-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 0.75rem;
+  border: 1px solid rgba(199, 168, 107, 0.32);
+  background: rgba(13, 12, 13, 0.72);
+}
+
+.game-mode-tab {
+  min-height: 3.2rem;
+  border: 0;
+  border-right: 1px solid rgba(199, 168, 107, 0.22);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: 'Cinzel', serif;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+
+.game-mode-tab:last-child {
+  border-right: 0;
+}
+
+.game-mode-tab:hover,
+.game-mode-tab.is-active {
+  background: rgba(112, 33, 42, 0.42);
+  color: var(--accent-gold);
+}
+
+.phaser-game,
+.phaser-game canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none;
+}
+
+.game-container {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(1.2rem, 4vw, 2.5rem);
+  padding: clamp(0.8rem, 2.5vw, 1.5rem);
+  overflow-y: auto;
+  color: var(--text-main);
+}
+
+.game-loading,
+.game-error,
+.game-instruction {
+  color: var(--text-muted);
+}
+
+.oracle-game,
+.alchemy-game,
+.tomo-game,
+.game-result {
+  width: 100%;
+  max-height: 100%;
+}
+
+.game-instruction {
+  margin-bottom: 0.65rem;
+  font-size: 0.78rem;
+}
+
+.oracle-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.oracle-group {
+  min-width: 0;
+  padding: 0.55rem;
+  border: 1px solid rgba(199, 168, 107, 0.24);
+  background: rgba(13, 12, 13, 0.78);
+}
+
+.oracle-group h3 {
+  margin-bottom: 0.45rem;
+  color: var(--accent-gold);
+  font-size: 0.68rem;
+}
+
+.oracle-cards,
+.ingredient-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.oracle-card,
+.alchemy-ingredient,
+.tomo-option {
+  min-height: 2.15rem;
+  border: 1px solid rgba(199, 168, 107, 0.32);
+  background: rgba(32, 27, 28, 0.92);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.68rem;
+  cursor: pointer;
+  transition: transform 0.18s, border-color 0.18s, background 0.18s;
+}
+
+.oracle-card span,
+.oracle-card small {
+  display: block;
+}
+
+.oracle-card:hover,
+.alchemy-ingredient:hover,
+.tomo-option:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-gold);
+}
+
+.oracle-card.is-selected,
+.alchemy-ingredient.is-selected,
+.tomo-option.is-correct {
+  border-color: var(--accent-gold);
+  background: var(--accent-wine);
+  box-shadow: 0 0 18px rgba(199, 168, 107, 0.12);
+}
+
+.intensity-card {
+  color: var(--accent-gold);
+}
+
+.game-confirm {
+  padding: 0.55rem 1rem;
+  font-size: 0.78rem;
+}
+
+.game-confirm:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.alchemy-ingredients {
+  display: grid;
+  grid-template-columns: 1fr 7.5rem 1fr;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0.5rem 0;
+}
+
+.alchemy-ingredients h3 {
+  margin-bottom: 0.4rem;
+  color: var(--accent-gold);
+  font-size: 0.72rem;
+}
+
+.alchemy-cauldron {
+  position: relative;
+  width: 7.5rem;
+  height: 7.5rem;
+  border: 1px solid var(--accent-gold);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 58%, rgba(199, 168, 107, 0.4), transparent 18%),
+    radial-gradient(circle at 50% 50%, rgba(122, 28, 36, 0.9), #211418 58%, #0d0c0d 60%);
+  color: var(--text-main);
+  font-family: 'Cinzel', serif;
+  box-shadow: inset 0 0 24px rgba(199, 168, 107, 0.12), 0 0 24px rgba(122, 28, 36, 0.38);
+  cursor: pointer;
+}
+
+.alchemy-selection {
+  min-height: 1.4rem;
+  margin: 0.25rem 0 0.55rem;
+  color: var(--accent-gold);
+  font-size: 0.76rem;
+}
+
+.tomo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto 0.8rem;
+  max-width: 42rem;
+  color: var(--accent-gold);
+  font-family: 'Cinzel', serif;
+}
+
+.tomo-timer {
+  min-width: 4.8rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--accent-gold);
+  background: rgba(122, 28, 36, 0.5);
   text-align: center;
+}
+
+.tomo-clues {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+
+.tomo-clues p {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.55rem;
+  border: 1px solid rgba(199, 168, 107, 0.28);
+  background: rgba(13, 12, 13, 0.78);
+  font-size: 0.72rem;
+}
+
+.tomo-clues span {
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.tomo-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.tomo-option.is-wrong {
+  border-color: #c75b5b;
+  background: rgba(92, 24, 31, 0.8);
+}
+
+.game-result {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 0.8rem;
+  border: 1px solid rgba(199, 168, 107, 0.38);
+  background: rgba(13, 12, 13, 0.88);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+}
+
+.game-result-kicker {
+  margin-bottom: 0.45rem;
+  color: var(--accent-gold);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.game-result-book {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  align-items: center;
+  gap: 0.8rem;
+  text-align: left;
+}
+
+.game-result-book img,
+.game-result-monogram {
+  width: 5.5rem;
+  height: 7.5rem;
+  border: 1px solid var(--accent-gold);
+  object-fit: cover;
+}
+
+.game-result-monogram {
+  display: grid;
+  place-items: center;
+  background: var(--accent-wine);
+  font-family: 'Cinzel', serif;
+  font-size: 3rem;
+}
+
+.game-result-book h3 {
+  color: var(--accent-gold);
+  font-size: 1rem;
+}
+
+.game-result-book p {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.game-result-tropes {
+  color: var(--text-main) !important;
+}
+
+.game-result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-top: 0.65rem;
+}
+
+.game-result-actions .btn-primary,
+.game-result-actions .btn-secondary {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.72rem;
   box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.35), 0 16px 40px rgba(0, 0, 0, 0.18);
 }
 
@@ -1240,6 +1547,44 @@ input[type="text"]:focus {
 
 /* Breakpoints Responsivos */
 @media (max-width: 768px) {
+  .game-wrapper {
+    min-height: 36rem;
+    aspect-ratio: auto;
+  }
+
+  .game-mode-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .game-mode-tab {
+    border-right: 0;
+    border-bottom: 1px solid rgba(199, 168, 107, 0.22);
+  }
+
+  .game-mode-tab:last-child {
+    border-bottom: 0;
+  }
+
+  .oracle-groups,
+  .tomo-clues,
+  .tomo-options {
+    grid-template-columns: 1fr;
+  }
+
+  .alchemy-ingredients {
+    grid-template-columns: 1fr;
+  }
+
+  .alchemy-cauldron {
+    width: 6.5rem;
+    height: 6.5rem;
+    margin: 0 auto;
+  }
+
+  .game-result-actions {
+    flex-direction: column;
+  }
+
   .admin-book-form {
     grid-template-columns: 1fr;
   }

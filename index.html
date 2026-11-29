@@ -127,17 +127,24 @@
     </div>
   </section>
 
-  <!-- Sección de Gamificación (Minijuego GDevelop) -->
+  <!-- Sección de Gamificación con Phaser 3 -->
   <section id="gamificacion" class="section-dark">
     <div class="container">
       <h2 class="section-title">El Guardián de los Manuscritos</h2>
-      <p class="section-subtitle">Pon a prueba tu intuición literaria y desbloquea recomendaciones ocultas.</p>
-      
-      <div class="game-wrapper">
-        <!-- Aquí se cargará el juego exportado desde GDevelop -->
-        <div class="game-placeholder" id="gameContainer">
-          <p>🕯️ Sala del Minijuego lista para conectar tu exportación HTML5 de <strong>GDevelop</strong> (<code>minijuego/index.html</code>).</p>
-          <button class="btn-primary mt-1" onclick="iniciarDemoJuego()">Probar vista previa del reto</button>
+      <p class="section-subtitle">Tres pruebas para descubrir cómo el ánimo, los tropes y la intensidad orientan tu próxima lectura.</p>
+
+      <div class="game-shell">
+        <div class="game-mode-tabs" role="tablist" aria-label="Modos de juego">
+          <button type="button" class="game-mode-tab is-active" data-mode="oraculo" role="tab" aria-selected="true">El Oráculo de las Cartas</button>
+          <button type="button" class="game-mode-tab" data-mode="alquimia" role="tab" aria-selected="false">Alquimia Literaria</button>
+          <button type="button" class="game-mode-tab" data-mode="tomo" role="tab" aria-selected="false">Adivina el Tomo</button>
+        </div>
+
+        <div class="game-wrapper">
+          <div id="phaserGame" class="phaser-game" aria-hidden="true"></div>
+          <div id="gameContainer" class="game-container">
+            <p class="game-loading">Preparando los manuscritos...</p>
+          </div>
         </div>
       </div>
     </div>
@@ -276,6 +283,8 @@
     </div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
   <script src="app.js"></script>
+  <script src="minijuego.js"></script>
 </body>
 </html>
