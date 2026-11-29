@@ -1,5 +1,7 @@
 let librosDB = [];
 let estanteria = JSON.parse(localStorage.getItem("estanteriaESP")) || [];
+let estadosEstanteria = {};
+let cuentaAutenticada = null;
 
 // Referencias DOM
 const gridCatalogo = document.getElementById("gridCatalogo");
@@ -23,6 +25,12 @@ const registerTab = document.getElementById("registerTab");
 const modalLibro = document.getElementById("modalLibro");
 const detalleLibroContenido = document.getElementById("detalleLibroContenido");
 const cerrarModal = document.getElementById("cerrarModal");
+const filtroEstanteria = document.getElementById("filtroEstanteria");
+const adminNavLink = document.getElementById("adminNavLink");
+const adminSection = document.getElementById("administracion");
+const adminStatus = document.getElementById("adminStatus");
+const adminBookForm = document.getElementById("adminBookForm");
+const adminCatalog = document.getElementById("adminCatalog");
 let elementoConFocoPrevio = null;
 let overflowBodyPrevio = "";
 const titulosAlternativosPortada = {
@@ -203,7 +211,17 @@ function crearTarjetaHTML(libro, esEstanteria = false, explicacion = "", cargaPo
           <button class="btn-secondary" onclick="verDetalle(${libro.id})">Ver ficha</button>
           ${
             esEstanteria
-              ? `<button class="btn-secondary" onclick="eliminarEstanteria(${libro.id})">Quitar</button>`
+              ? `
+                <label class="shelf-state-label">
+                  <span>Estado</span>
+                  <select class="shelf-state" onchange="cambiarEstadoEstanteria(${libro.id}, this.value)">
+                    <option value="por_leer" ${estadosEstanteria[String(libro.id)] === "por_leer" ? "selected" : ""}>Por leer</option>
+                    <option value="leyendo" ${estadosEstanteria[String(libro.id)] === "leyendo" ? "selected" : ""}>Leyendo</option>
+                    <option value="leidos" ${estadosEstanteria[String(libro.id)] === "leidos" ? "selected" : ""}>Leídos</option>
+                    <option value="favoritos" ${estadosEstanteria[String(libro.id)] === "favoritos" ? "selected" : ""}>Favoritos</option>
+                  </select>
+                </label>
+                <button class="btn-secondary" onclick="eliminarEstanteria(${libro.id})">Quitar</button>`
               : `<button class="btn-primary" onclick="guardarEstanteria(${libro.id})">+ Lista</button>`
           }
         </div>
@@ -252,6 +270,7 @@ function aplicarFiltros() {
 buscador.addEventListener("input", aplicarFiltros);
 filtroGenero.addEventListener("change", aplicarFiltros);
 filtroIntensidad.addEventListener("change", aplicarFiltros);
+filtroEstanteria?.addEventListener("change", actualizarEstanteria);
 
 // Recomendador Emocional: TensorFlow ordena las obras y Gemini explica la selección.
 document.getElementById("formRecomendador").addEventListener("submit", async (e) => {
@@ -341,6 +360,72 @@ function cerrarFichaLibro() {
   elementoConFocoPrevio = null;
 }
 
+async function cargarResenasLibro(libroId) {
+  const resumen = document.getElementById("reviewSummary");
+  const lista = document.getElementById("reviewList");
+  if (!resumen || !lista) return;
+  try {
+    const respuesta = await fetch(`/api/libros/${libroId}/resenas`);
+    const datos = await leerRespuestaJSON(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudieron cargar las reseñas.");
+    resumen.textContent = datos.cantidad
+      ? `Puntuación media: ${datos.promedio}/5 · ${datos.cantidad} reseña${datos.cantidad === 1 ? "" : "s"}`
+      : "Aún no hay reseñas para esta obra.";
+    lista.innerHTML = datos.resenas.length
+      ? datos.resenas.map(resena => `
+          <article class="review-item">
+            <strong>${"★".repeat(resena.puntuacion)}${"☆".repeat(5 - resena.puntuacion)}</strong>
+            <p>${escaparHTML(resena.comentario)}</p>
+            <small>— ${escaparHTML(resena.nombre)}</small>
+          </article>
+        `).join("")
+      : `<p class="detail-empty">Sé la primera persona en compartir tu impresión.</p>`;
+
+    const formulario = document.getElementById("reviewForm");
+    if (formulario) {
+      if (datos.propia) {
+        document.getElementById("reviewRating").value = String(datos.propia.puntuacion);
+        document.getElementById("reviewComment").value = datos.propia.comentario;
+        document.getElementById("deleteReviewButton").hidden = false;
+      }
+      formulario.onsubmit = async evento => {
+        evento.preventDefault();
+        const puntuacion = Number(document.getElementById("reviewRating").value);
+        const comentario = document.getElementById("reviewComment").value;
+        try {
+          const respuestaGuardar = await fetch(`/api/libros/${libroId}/resenas`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ puntuacion, comentario })
+          });
+          const resultado = await leerRespuestaJSON(respuestaGuardar);
+          if (!respuestaGuardar.ok) throw new Error(resultado.error || "No se pudo guardar la reseña.");
+          await cargarResenasLibro(libroId);
+        } catch (error) {
+          resumen.textContent = error.message;
+          resumen.className = "review-summary is-error";
+        }
+      };
+      document.getElementById("deleteReviewButton").onclick = async () => {
+        try {
+          const respuestaEliminar = await fetch(`/api/libros/${libroId}/resenas`, { method: "DELETE" });
+          if (!respuestaEliminar.ok) {
+            const resultado = await leerRespuestaJSON(respuestaEliminar);
+            throw new Error(resultado.error || "No se pudo eliminar la reseña.");
+          }
+          await cargarResenasLibro(libroId);
+        } catch (error) {
+          resumen.textContent = error.message;
+          resumen.className = "review-summary is-error";
+        }
+      };
+    }
+  } catch (error) {
+    resumen.textContent = error.message;
+    resumen.className = "review-summary is-error";
+  }
+}
+
 // Modal de Ficha Literaria
 window.verDetalle = function(id) {
   const libro = librosDB.find(l => l.id === id);
@@ -421,6 +506,31 @@ window.verDetalle = function(id) {
           <small>Lista orientativa; puede variar según la edición y no es exhaustiva.</small>
         </div>
 
+        <section class="detail-section review-section">
+          <h3>Opiniones de lectores</h3>
+          <p id="reviewSummary" class="review-summary">Cargando opiniones...</p>
+          <div id="reviewList" class="review-list"></div>
+          ${cuentaAutenticada ? `
+            <form id="reviewForm" class="review-form">
+              <label for="reviewRating">Tu puntuación</label>
+              <select id="reviewRating" required>
+                <option value="">Selecciona...</option>
+                <option value="1">1 estrella</option>
+                <option value="2">2 estrellas</option>
+                <option value="3">3 estrellas</option>
+                <option value="4">4 estrellas</option>
+                <option value="5">5 estrellas</option>
+              </select>
+              <label for="reviewComment">Tu reseña</label>
+              <textarea id="reviewComment" maxlength="600" rows="4" required></textarea>
+              <div class="review-actions">
+                <button class="btn-primary" type="submit">Guardar reseña</button>
+                <button id="deleteReviewButton" class="btn-secondary" type="button" hidden>Eliminar reseña</button>
+              </div>
+            </form>
+          ` : `<button class="btn-secondary" type="button" onclick="accountDialog.showModal()">Inicia sesión para opinar</button>`}
+        </section>
+
         <button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">Guardar en mi estantería</button>
       </div>
     </div>
@@ -432,6 +542,7 @@ window.verDetalle = function(id) {
   modalLibro.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
   cerrarModal.focus();
+  cargarResenasLibro(id);
 };
 
 cerrarModal.addEventListener("click", cerrarFichaLibro);
@@ -467,24 +578,230 @@ document.addEventListener("keydown", evento => {
   }
 });
 
-// Estantería Personal (LocalStorage)
-window.guardarEstanteria = function(id) {
+// Estantería personal persistente
+async function leerRespuestaJSON(respuesta) {
+  try {
+    return await respuesta.json();
+  } catch {
+    throw new Error("El servidor devolvió una respuesta inválida.");
+  }
+}
+
+function mostrarEstadoAdmin(mensaje, tipo = "") {
+  adminStatus.textContent = mensaje;
+  adminStatus.className = `account-status${tipo ? ` is-${tipo}` : ""}`;
+  adminStatus.hidden = !mensaje;
+}
+
+async function cargarCatalogoAdministrativo() {
+  if (!cuentaAutenticada) return;
+  try {
+    const respuesta = await fetch("/api/admin/catalogo");
+    const datos = await leerRespuestaJSON(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo cargar el catálogo.");
+    adminCatalog.innerHTML = datos.libros.map(libro => `
+      <article class="admin-catalog-row">
+        <div>
+          <strong>${escaparHTML(libro.titulo)}</strong>
+          <span>${escaparHTML(libro.autor)} · ${escaparHTML(libro.genero)}</span>
+        </div>
+        <div class="admin-row-actions">
+          <button class="btn-secondary" type="button" onclick="editarLibroAdministrativo(${libro.id})">Editar</button>
+          ${cuentaAutenticada.rol === "administrador"
+            ? `<button class="btn-secondary" type="button" onclick="eliminarLibroAdministrativo(${libro.id})">Eliminar</button>`
+            : ""}
+        </div>
+      </article>
+    `).join("");
+  } catch (error) {
+    console.error("Error cargando el catálogo administrativo:", error);
+    mostrarEstadoAdmin(error.message, "error");
+  }
+}
+
+window.editarLibroAdministrativo = function(id) {
+  fetch("/api/admin/catalogo")
+    .then(respuesta => leerRespuestaJSON(respuesta))
+    .then(datos => {
+      const libro = datos.libros?.find(item => item.id === id);
+      if (!libro) throw new Error("El libro no existe.");
+      document.getElementById("adminBookId").value = libro.id;
+      document.getElementById("adminTitle").value = libro.titulo || "";
+      document.getElementById("adminAuthor").value = libro.autor || "";
+      document.getElementById("adminGenre").value = libro.genero || "";
+      document.getElementById("adminIntensity").value = libro.intensidad || 1;
+      document.getElementById("adminYear").value = libro.anio || "";
+      document.getElementById("adminSynopsis").value = libro.sinopsis || "";
+      document.getElementById("adminWarnings").value = libro.advertencias || "";
+      document.getElementById("adminSaveButton").textContent = "Actualizar libro";
+      document.getElementById("adminCancelButton").hidden = false;
+      adminBookForm.scrollIntoView({ behavior: "smooth", block: "center" });
+    })
+    .catch(error => mostrarEstadoAdmin(error.message, "error"));
+};
+
+window.eliminarLibroAdministrativo = async function(id) {
+  if (!window.confirm("¿Eliminar esta obra del catálogo?")) return;
+  try {
+    const respuesta = await fetch(`/api/admin/catalogo/${id}`, { method: "DELETE" });
+    if (!respuesta.ok) {
+      const datos = await leerRespuestaJSON(respuesta);
+      throw new Error(datos.error || "No se pudo eliminar el libro.");
+    }
+    mostrarEstadoAdmin("Libro eliminado.", "success");
+    await cargarCatalogoAdministrativo();
+    await cargarCatalogo();
+  } catch (error) {
+    mostrarEstadoAdmin(error.message, "error");
+  }
+};
+
+adminBookForm.addEventListener("submit", async evento => {
+  evento.preventDefault();
+  const id = document.getElementById("adminBookId").value;
+  const datos = {
+    titulo: document.getElementById("adminTitle").value,
+    autor: document.getElementById("adminAuthor").value,
+    genero: document.getElementById("adminGenre").value,
+    intensidad: Number(document.getElementById("adminIntensity").value),
+    anio: document.getElementById("adminYear").value,
+    sinopsis: document.getElementById("adminSynopsis").value,
+    advertencias: document.getElementById("adminWarnings").value
+  };
+  try {
+    const respuesta = await fetch(
+      id ? `/api/admin/catalogo/${id}` : "/api/admin/catalogo",
+      {
+        method: id ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(datos)
+      }
+    );
+    const resultado = await leerRespuestaJSON(respuesta);
+    if (!respuesta.ok) throw new Error(resultado.error || "No se pudo guardar el libro.");
+    mostrarEstadoAdmin(id ? "Libro actualizado." : "Libro agregado.", "success");
+    adminBookForm.reset();
+    document.getElementById("adminBookId").value = "";
+    document.getElementById("adminSaveButton").textContent = "Guardar libro";
+    document.getElementById("adminCancelButton").hidden = true;
+    await cargarCatalogoAdministrativo();
+    await cargarCatalogo();
+  } catch (error) {
+    mostrarEstadoAdmin(error.message, "error");
+  }
+});
+
+document.getElementById("adminCancelButton").addEventListener("click", () => {
+  adminBookForm.reset();
+  document.getElementById("adminBookId").value = "";
+  document.getElementById("adminSaveButton").textContent = "Guardar libro";
+  document.getElementById("adminCancelButton").hidden = true;
+});
+
+async function cargarEstanteria() {
+  if (!cuentaAutenticada) {
+    estadosEstanteria = {};
+    estanteria.forEach(id => { estadosEstanteria[String(id)] = "por_leer"; });
+    actualizarEstanteria();
+    return;
+  }
+
+  try {
+    const respuesta = await fetch("/api/estanteria");
+    const datos = await leerRespuestaJSON(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo cargar tu estantería.");
+    estanteria = datos.libros.map(libro => libro.libroId);
+    estadosEstanteria = {};
+    datos.libros.forEach(libro => {
+      estadosEstanteria[String(libro.libroId)] = libro.estado;
+    });
+    actualizarEstanteria();
+  } catch (error) {
+    console.error("Error cargando la estantería:", error);
+  }
+}
+
+window.guardarEstanteria = async function(id) {
+  if (cuentaAutenticada) {
+    try {
+      const respuesta = await fetch(`/api/estanteria/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ estado: "por_leer" })
+      });
+      const datos = await leerRespuestaJSON(respuesta);
+      if (!respuesta.ok) throw new Error(datos.error || "No se pudo guardar el libro.");
+      await cargarEstanteria();
+    } catch (error) {
+      console.error("Error guardando en la estantería:", error);
+      accountStatus.textContent = error.message;
+      accountStatus.className = "account-status is-error";
+      accountStatus.hidden = false;
+      if (accountDialog && !accountDialog.open) accountDialog.showModal();
+    }
+    return;
+  }
+
   if (!estanteria.includes(id)) {
     estanteria.push(id);
+    estadosEstanteria[String(id)] = "por_leer";
+    localStorage.setItem("estanteriaESP", JSON.stringify(estanteria));
+    actualizarEstanteria();
+  }
+  accountStatus.textContent = "Inicia sesión para guardar tu estantería de forma permanente.";
+  accountStatus.className = "account-status";
+  accountStatus.hidden = false;
+  if (accountDialog && !accountDialog.open) accountDialog.showModal();
+};
+
+window.cambiarEstadoEstanteria = async function(id, estado) {
+  estadosEstanteria[String(id)] = estado;
+  if (cuentaAutenticada) {
+    try {
+      const respuesta = await fetch(`/api/estanteria/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ estado })
+      });
+      const datos = await leerRespuestaJSON(respuesta);
+      if (!respuesta.ok) throw new Error(datos.error || "No se pudo actualizar el libro.");
+      actualizarEstanteria();
+    } catch (error) {
+      console.error("Error cambiando el estado:", error);
+      await cargarEstanteria();
+    }
+  } else {
+    actualizarEstanteria();
+  }
+};
+
+window.eliminarEstanteria = async function(id) {
+  if (cuentaAutenticada) {
+    try {
+      const respuesta = await fetch(`/api/estanteria/${id}`, { method: "DELETE" });
+      if (!respuesta.ok) {
+        const datos = await leerRespuestaJSON(respuesta);
+        throw new Error(datos.error || "No se pudo quitar el libro.");
+      }
+      await cargarEstanteria();
+    } catch (error) {
+      console.error("Error quitando el libro:", error);
+    }
+  } else {
+    estanteria = estanteria.filter(item => item !== id);
+    delete estadosEstanteria[String(id)];
     localStorage.setItem("estanteriaESP", JSON.stringify(estanteria));
     actualizarEstanteria();
   }
 };
 
-window.eliminarEstanteria = function(id) {
-  estanteria = estanteria.filter(item => item !== id);
-  localStorage.setItem("estanteriaESP", JSON.stringify(estanteria));
-  actualizarEstanteria();
-};
-
 function actualizarEstanteria() {
   countEstanteria.textContent = estanteria.length;
-  const guardados = librosDB.filter(l => estanteria.includes(l.id));
+  const filtro = filtroEstanteria?.value || "todos";
+  const guardados = librosDB.filter(l =>
+    estanteria.includes(l.id) &&
+    (filtro === "todos" || estadosEstanteria[String(l.id)] === filtro)
+  );
   if (guardados.length === 0) {
     gridEstanteria.innerHTML = `<p class="empty-msg">Aún no has guardado libros en tu estantería.</p>`;
   } else {
@@ -515,8 +832,13 @@ function mostrarEstadoCuenta(mensaje, tipo = "") {
 
 function mostrarCuenta(usuario) {
   const autenticado = Boolean(usuario);
+  cuentaAutenticada = usuario;
   accountForms.hidden = autenticado;
   accountSignedIn.hidden = !autenticado;
+  const puedeAdministrar = Boolean(usuario && ["editor", "administrador"].includes(usuario.rol));
+  adminNavLink.hidden = !puedeAdministrar;
+  adminSection.hidden = !puedeAdministrar;
+  if (puedeAdministrar) cargarCatalogoAdministrativo();
   accountNavLink.textContent = autenticado ? "Mi cuenta" : "Entrar / Registrarse";
   accountNavLink.setAttribute(
     "aria-label",
@@ -606,6 +928,7 @@ async function enviarFormularioCuenta(evento) {
 
     mostrarCuenta(datos.usuario);
     formulario.reset();
+    await cargarEstanteria();
     mostrarEstadoCuenta(
       esRegistro ? `Tu cuenta está lista, ${datos.usuario.nombre}.` : `Qué gusto tenerte de vuelta, ${datos.usuario.nombre}.`,
       "success"
@@ -633,6 +956,7 @@ async function cargarCuenta() {
     const datos = await leerRespuestaCuenta(respuesta);
     if (!respuesta.ok) throw new Error(datos.error || "No se pudo consultar la sesión.");
     mostrarCuenta(datos.usuario);
+    await cargarEstanteria();
   } catch (error) {
     console.error("Error consultando la cuenta:", error);
     mostrarEstadoCuenta(
@@ -654,6 +978,7 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
       throw new Error(datos.error || "No se pudo cerrar la sesión.");
     }
     mostrarCuenta(null);
+    await cargarEstanteria();
     seleccionarFormularioCuenta("inicio");
     mostrarEstadoCuenta("Has cerrado sesión.", "success");
   } catch (error) {

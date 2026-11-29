@@ -33,6 +33,18 @@ function createAuthStore(databasePath) {
     });
   }
 
+  function all(sql, parameters = []) {
+    return new Promise((resolve, reject) => {
+      database.all(sql, parameters, (error, rows) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        resolve(rows);
+      });
+    });
+  }
+
   async function initialize() {
     await run("PRAGMA foreign_keys = ON");
     await run(`
@@ -44,6 +56,10 @@ function createAuthStore(databasePath) {
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     `);
+    const columnasUsuario = await all("PRAGMA table_info(usuarios)");
+    if (!columnasUsuario.some(columna => columna.name === 'rol')) {
+      await run("ALTER TABLE usuarios ADD COLUMN rol TEXT NOT NULL DEFAULT 'lector'");
+    }
     await run(`
       CREATE TABLE IF NOT EXISTS sesiones (
         token_hash TEXT PRIMARY KEY,
@@ -53,22 +69,128 @@ function createAuthStore(databasePath) {
       )
     `);
     await run("CREATE INDEX IF NOT EXISTS idx_sesiones_expira ON sesiones(expires_at)");
+    await run(`
+      CREATE TABLE IF NOT EXISTS estanteria (
+        usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        libro_id INTEGER NOT NULL,
+        estado TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (usuario_id, libro_id),
+        CHECK (estado IN ('por_leer', 'leyendo', 'leidos', 'favoritos'))
+      )
+    `);
+    await run("CREATE INDEX IF NOT EXISTS idx_estanteria_usuario ON estanteria(usuario_id)");
+    await run(`
+      CREATE TABLE IF NOT EXISTS resenas (
+        usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        libro_id INTEGER NOT NULL,
+        puntuacion INTEGER NOT NULL CHECK(puntuacion BETWEEN 1 AND 5),
+        comentario TEXT NOT NULL CHECK(length(comentario) BETWEEN 1 AND 600),
+        visible INTEGER NOT NULL DEFAULT 1 CHECK(visible IN (0, 1)),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (usuario_id, libro_id)
+      )
+    `);
+    await run("CREATE INDEX IF NOT EXISTS idx_resenas_libro ON resenas(libro_id)");
     await run("DELETE FROM sesiones WHERE expires_at <= ?", [Date.now()]);
   }
 
   return {
     initialize,
-    async createUser(nombre, email, passwordHash) {
+    async createUser(nombre, email, passwordHash, role = 'lector') {
       const result = await run(
-        "INSERT INTO usuarios (nombre, email, password_hash) VALUES (?, ?, ?)",
-        [nombre, email, passwordHash]
+        "INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES (?, ?, ?, ?)",
+        [nombre, email, passwordHash, role]
       );
-      return { id: result.lastID, nombre, email };
+      return { id: result.lastID, nombre, email, rol: role };
     },
     findUserByEmail(email) {
       return get(
-        "SELECT id, nombre, email, password_hash FROM usuarios WHERE email = ?",
+        "SELECT id, nombre, email, password_hash, rol FROM usuarios WHERE email = ?",
         [email]
+      );
+    },
+    listUsers() {
+      return all("SELECT id, nombre, email, rol, created_at FROM usuarios ORDER BY id");
+    },
+    setUserRole(userId, role) {
+      return run(
+        "UPDATE usuarios SET rol = ? WHERE id = ?",
+        [role, userId]
+      );
+    },
+    getShelf(userId) {
+      return all(
+        "SELECT libro_id, estado, updated_at FROM estanteria WHERE usuario_id = ? ORDER BY updated_at DESC",
+        [userId]
+      );
+    },
+    async setShelfEntry(userId, bookId, state) {
+      await run(
+        `INSERT INTO estanteria (usuario_id, libro_id, estado, updated_at)
+         VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+         ON CONFLICT(usuario_id, libro_id)
+         DO UPDATE SET estado = excluded.estado, updated_at = CURRENT_TIMESTAMP`,
+        [userId, bookId, state]
+      );
+    },
+    deleteShelfEntry(userId, bookId) {
+      return run(
+        "DELETE FROM estanteria WHERE usuario_id = ? AND libro_id = ?",
+        [userId, bookId]
+      );
+    },
+    getBookReviews(bookId) {
+      return all(
+        `SELECT resenas.usuario_id, usuarios.nombre, resenas.puntuacion,
+                resenas.comentario, resenas.updated_at
+         FROM resenas
+         JOIN usuarios ON usuarios.id = resenas.usuario_id
+         WHERE resenas.libro_id = ? AND resenas.visible = 1
+         ORDER BY resenas.updated_at DESC`,
+        [bookId]
+      );
+    },
+    getBookRating(bookId) {
+      return get(
+        `SELECT COALESCE(ROUND(AVG(puntuacion), 1), 0) AS promedio,
+                COUNT(*) AS cantidad
+         FROM resenas
+         WHERE libro_id = ? AND visible = 1`,
+        [bookId]
+      );
+    },
+    getUserReview(userId, bookId) {
+      return get(
+        `SELECT usuario_id, libro_id, puntuacion, comentario, visible, updated_at
+         FROM resenas
+         WHERE usuario_id = ? AND libro_id = ?`,
+        [userId, bookId]
+      );
+    },
+    async saveReview(userId, bookId, rating, comment) {
+      await run(
+        `INSERT INTO resenas (usuario_id, libro_id, puntuacion, comentario, visible, updated_at)
+         VALUES (?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+         ON CONFLICT(usuario_id, libro_id)
+         DO UPDATE SET puntuacion = excluded.puntuacion,
+                       comentario = excluded.comentario,
+                       visible = 1,
+                       updated_at = CURRENT_TIMESTAMP`,
+        [userId, bookId, rating, comment]
+      );
+    },
+    deleteReview(userId, bookId) {
+      return run(
+        "DELETE FROM resenas WHERE usuario_id = ? AND libro_id = ?",
+        [userId, bookId]
+      );
+    },
+    setReviewVisibility(bookId, userId, visible) {
+      return run(
+        "UPDATE resenas SET visible = ?, updated_at = CURRENT_TIMESTAMP WHERE libro_id = ? AND usuario_id = ?",
+        [visible, bookId, userId]
       );
     },
     async createSession(tokenHash, userId, expiresAt) {
@@ -79,7 +201,7 @@ function createAuthStore(databasePath) {
     },
     async findSessionUser(tokenHash, now = Date.now()) {
       const user = await get(
-        `SELECT usuarios.id, usuarios.nombre, usuarios.email
+        `SELECT usuarios.id, usuarios.nombre, usuarios.email, usuarios.rol
          FROM sesiones
          JOIN usuarios ON usuarios.id = sesiones.usuario_id
          WHERE sesiones.token_hash = ? AND sesiones.expires_at > ?`,

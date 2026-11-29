@@ -1,7 +1,6 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
-const cors = require('cors');
 require('dotenv').config();
 const {
     SESSION_DURATION_MS,
@@ -23,8 +22,37 @@ const authDatabasePath = process.env.AUTH_DATABASE_PATH
     ? path.resolve(__dirname, process.env.AUTH_DATABASE_PATH)
     : path.join(__dirname, 'database.db');
 const authStore = createAuthStore(authDatabasePath);
-app.use(cors());
 app.use(express.json({ limit: '16kb' }));
+
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+});
+
+const intentosPorRuta = new Map();
+function limitarIntentos(req, res, siguientes) {
+    if (process.env.NODE_ENV === 'test') return siguientes();
+    const ruta = req.path;
+    const clave = `${req.ip}:${ruta}`;
+    const ahora = Date.now();
+    const limite = ruta.includes('register') ? 10 : 20;
+    const ventana = ruta.includes('register') ? 60 * 60 * 1000 : 15 * 60 * 1000;
+    let intento = intentosPorRuta.get(clave);
+    if (!intento || intento.reiniciaEn <= ahora) {
+        intento = { cantidad: 0, reiniciaEn: ahora + ventana };
+    }
+    intento.cantidad += 1;
+    intentosPorRuta.set(clave, intento);
+    if (intento.cantidad > limite) {
+        return res.status(429).json({
+            error: 'Demasiados intentos. Espera antes de volver a intentarlo.'
+        });
+    }
+    return siguientes();
+}
 
 const privateDatabaseFiles = new Set([
     authDatabasePath,
@@ -65,6 +93,120 @@ app.get('/api/libros', (req, res) => {
     });
 });
 
+async function leerCatalogoParaAdministracion() {
+    const ruta = path.join(__dirname, 'libros.json');
+    return JSON.parse(await fs.promises.readFile(ruta, 'utf8'));
+}
+
+async function guardarCatalogoParaAdministracion(catalogo) {
+    const ruta = path.join(__dirname, 'libros.json');
+    await fs.promises.writeFile(ruta, JSON.stringify(catalogo, null, 2) + '\n', 'utf8');
+}
+
+function validarLibroAdministracion(libro) {
+    if (!libro || typeof libro !== 'object') return 'Los datos del libro no son válidos.';
+    if (typeof libro.titulo !== 'string' || !libro.titulo.trim()) return 'El título es obligatorio.';
+    if (typeof libro.autor !== 'string' || !libro.autor.trim()) return 'El autor es obligatorio.';
+    if (typeof libro.genero !== 'string' || !libro.genero.trim()) return 'El género es obligatorio.';
+    if (!Number.isFinite(Number(libro.intensidad)) ||
+        Number(libro.intensidad) < 1 ||
+        Number(libro.intensidad) > 5) {
+        return 'La intensidad debe estar entre 1 y 5.';
+    }
+    return null;
+}
+
+app.get('/api/admin/catalogo', async (req, res) => {
+    try {
+        const usuario = await requiereRol(req, res, ['editor', 'administrador']);
+        if (!usuario) return;
+        const catalogo = await leerCatalogoParaAdministracion();
+        return res.json({ libros: catalogo });
+    } catch (error) {
+        console.error('Error consultando el catálogo administrativo:', error.message);
+        return res.status(500).json({ error: 'No se pudo cargar el catálogo.' });
+    }
+});
+
+app.post('/api/admin/catalogo', async (req, res) => {
+    try {
+        const usuario = await requiereRol(req, res, ['editor', 'administrador']);
+        if (!usuario) return;
+        const datos = { ...req.body };
+        delete datos.id;
+        datos.intensidad = Number(datos.intensidad);
+        const errorValidacion = validarLibroAdministracion(datos);
+        if (errorValidacion) return res.status(400).json({ error: errorValidacion });
+
+        const catalogo = await leerCatalogoParaAdministracion();
+        const siguienteId = catalogo.reduce((mayor, libro) => Math.max(mayor, Number(libro.id) || 0), 0) + 1;
+        const libro = {
+            id: siguienteId,
+            titulo: datos.titulo.trim(),
+            autor: datos.autor.trim(),
+            genero: datos.genero.trim(),
+            intensidad: datos.intensidad,
+            anio: datos.anio || '',
+            sinopsis: datos.sinopsis || '',
+            tropes: datos.tropes || [],
+            animoInicial: datos.animoInicial || '',
+            animoResultado: datos.animoResultado || '',
+            advertencias: datos.advertencias || ''
+        };
+        catalogo.push(libro);
+        await guardarCatalogoParaAdministracion(catalogo);
+        return res.status(201).json({ libro });
+    } catch (error) {
+        console.error('Error agregando un libro:', error.message);
+        return res.status(500).json({ error: 'No se pudo agregar el libro.' });
+    }
+});
+
+app.put('/api/admin/catalogo/:libroId', async (req, res) => {
+    const libroId = Number(req.params.libroId);
+    if (!Number.isInteger(libroId) || libroId < 1) {
+        return res.status(400).json({ error: 'El identificador del libro no es válido.' });
+    }
+    try {
+        const usuario = await requiereRol(req, res, ['editor', 'administrador']);
+        if (!usuario) return;
+        const datos = { ...req.body, intensidad: Number(req.body?.intensidad) };
+        const errorValidacion = validarLibroAdministracion(datos);
+        if (errorValidacion) return res.status(400).json({ error: errorValidacion });
+
+        const catalogo = await leerCatalogoParaAdministracion();
+        const indice = catalogo.findIndex(libro => Number(libro.id) === libroId);
+        if (indice < 0) return res.status(404).json({ error: 'El libro no existe.' });
+        catalogo[indice] = { ...catalogo[indice], ...datos, id: libroId };
+        await guardarCatalogoParaAdministracion(catalogo);
+        return res.json({ libro: catalogo[indice] });
+    } catch (error) {
+        console.error('Error editando un libro:', error.message);
+        return res.status(500).json({ error: 'No se pudo editar el libro.' });
+    }
+});
+
+app.delete('/api/admin/catalogo/:libroId', async (req, res) => {
+    const libroId = Number(req.params.libroId);
+    if (!Number.isInteger(libroId) || libroId < 1) {
+        return res.status(400).json({ error: 'El identificador del libro no es válido.' });
+    }
+    try {
+        const usuario = await requiereRol(req, res, ['administrador']);
+        if (!usuario) return;
+        const catalogo = await leerCatalogoParaAdministracion();
+        const catalogoFiltrado = catalogo.filter(libro => Number(libro.id) !== libroId);
+        if (catalogoFiltrado.length === catalogo.length) {
+            return res.status(404).json({ error: 'El libro no existe.' });
+        }
+        await guardarCatalogoParaAdministracion(catalogoFiltrado);
+        return res.status(204).end();
+    } catch (error) {
+        console.error('Error eliminando un libro:', error.message);
+        return res.status(500).json({ error: 'No se pudo eliminar el libro.' });
+    }
+});
+
 function getSessionToken(req) {
     const cookieHeader = req.headers.cookie || '';
     for (const cookie of cookieHeader.split(';')) {
@@ -101,10 +243,15 @@ function esCorreoValido(email) {
 }
 
 function usuarioPublico(usuario) {
-    return { id: usuario.id, nombre: usuario.nombre, email: usuario.email };
+    return {
+        id: usuario.id,
+        nombre: usuario.nombre,
+        email: usuario.email,
+        rol: usuario.rol || 'lector'
+    };
 }
 
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
     const nombre = typeof req.body?.nombre === 'string' ? req.body.nombre.trim() : '';
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
@@ -125,7 +272,10 @@ app.post('/api/auth/register', async (req, res) => {
         }
 
         const passwordHash = await hashPassword(password);
-        const usuario = await authStore.createUser(nombre, email, passwordHash);
+        const administrador = process.env.ADMIN_EMAIL &&
+            email === String(process.env.ADMIN_EMAIL).trim().toLowerCase();
+        const rol = administrador ? 'administrador' : 'lector';
+        const usuario = await authStore.createUser(nombre, email, passwordHash, rol);
         const token = createSessionToken();
         const tokenHash = hashSessionToken(token);
         try {
@@ -148,7 +298,7 @@ app.post('/api/auth/register', async (req, res) => {
     }
 });
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     if (!esCorreoValido(email) || password.length < 1 || password.length > 128) {
@@ -199,6 +349,219 @@ app.post('/api/auth/logout', async (req, res) => {
     } catch (error) {
         console.error('Error cerrando sesión:', error.message);
         return res.status(500).json({ error: 'No se pudo cerrar la sesión.' });
+    }
+});
+
+app.get('/api/admin/usuarios', async (req, res) => {
+    try {
+        const usuario = await requiereRol(req, res, ['administrador']);
+        if (!usuario) return;
+        const usuarios = await authStore.listUsers();
+        return res.json({ usuarios });
+    } catch (error) {
+        console.error('Error consultando usuarios:', error.message);
+        return res.status(500).json({ error: 'No se pudieron consultar las cuentas.' });
+    }
+});
+
+app.put('/api/admin/usuarios/:usuarioId/rol', async (req, res) => {
+    const usuarioId = Number(req.params.usuarioId);
+    const rol = typeof req.body?.rol === 'string' ? req.body.rol : '';
+    const rolesPermitidos = new Set(['lector', 'editor', 'administrador']);
+    if (!Number.isInteger(usuarioId) || usuarioId < 1) {
+        return res.status(400).json({ error: 'El identificador de usuario no es válido.' });
+    }
+    if (!rolesPermitidos.has(rol)) {
+        return res.status(400).json({ error: 'Selecciona un rol válido.' });
+    }
+
+    try {
+        const administrador = await requiereRol(req, res, ['administrador']);
+        if (!administrador) return;
+        if (usuarioId === administrador.id && rol !== 'administrador') {
+            return res.status(400).json({ error: 'No puedes retirar tu propio rol de administrador.' });
+        }
+        await authStore.setUserRole(usuarioId, rol);
+        return res.json({ usuarioId, rol });
+    } catch (error) {
+        console.error('Error cambiando el rol:', error.message);
+        return res.status(500).json({ error: 'No se pudo actualizar el rol.' });
+    }
+});
+
+async function getCurrentUser(req) {
+    const tokenHash = hashSessionToken(getSessionToken(req));
+    if (!tokenHash) return null;
+    return authStore.findSessionUser(tokenHash);
+}
+
+async function requiereRol(req, res, rolesPermitidos) {
+    const usuario = await getCurrentUser(req);
+    if (!usuario) {
+        res.status(401).json({ error: 'Inicia sesión para acceder a esta sección.' });
+        return null;
+    }
+    if (!rolesPermitidos.includes(usuario.rol)) {
+        res.status(403).json({ error: 'No tienes permisos para realizar esta acción.' });
+        return null;
+    }
+    return usuario;
+}
+
+app.get('/api/estanteria', async (req, res) => {
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para consultar tu estantería.' });
+        const libros = await authStore.getShelf(usuario.id);
+        return res.json({
+            libros: libros.map(libro => ({
+                libroId: libro.libro_id,
+                estado: libro.estado,
+                actualizado: libro.updated_at
+            }))
+        });
+    } catch (error) {
+        console.error('Error consultando la estantería:', error.message);
+        return res.status(500).json({ error: 'No se pudo consultar tu estantería.' });
+    }
+});
+
+app.put('/api/estanteria/:libroId', async (req, res) => {
+    const libroId = Number(req.params.libroId);
+    const estado = typeof req.body?.estado === 'string' ? req.body.estado : '';
+    const estadosValidos = new Set(['por_leer', 'leyendo', 'leidos', 'favoritos']);
+
+    if (!Number.isInteger(libroId) || libroId < 1) {
+        return res.status(400).json({ error: 'El identificador del libro no es válido.' });
+    }
+    if (!estadosValidos.has(estado)) {
+        return res.status(400).json({ error: 'Selecciona un estado de lectura válido.' });
+    }
+
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para guardar libros.' });
+        await authStore.setShelfEntry(usuario.id, libroId, estado);
+        return res.json({ libroId, estado });
+    } catch (error) {
+        console.error('Error guardando un libro en la estantería:', error.message);
+        return res.status(500).json({ error: 'No se pudo guardar el libro.' });
+    }
+});
+
+app.delete('/api/estanteria/:libroId', async (req, res) => {
+    const libroId = Number(req.params.libroId);
+    if (!Number.isInteger(libroId) || libroId < 1) {
+        return res.status(400).json({ error: 'El identificador del libro no es válido.' });
+    }
+
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para quitar libros.' });
+        await authStore.deleteShelfEntry(usuario.id, libroId);
+        return res.status(204).end();
+    } catch (error) {
+        console.error('Error quitando un libro de la estantería:', error.message);
+        return res.status(500).json({ error: 'No se pudo quitar el libro.' });
+    }
+});
+
+async function libroExiste(libroId) {
+    const catalogo = await leerCatalogoParaAdministracion();
+    return catalogo.some(libro => Number(libro.id) === libroId);
+}
+
+app.get('/api/libros/:libroId/resenas', async (req, res) => {
+    const libroId = Number(req.params.libroId);
+    if (!Number.isInteger(libroId) || libroId < 1) {
+        return res.status(400).json({ error: 'El identificador del libro no es válido.' });
+    }
+    try {
+        if (!(await libroExiste(libroId))) return res.status(404).json({ error: 'El libro no existe.' });
+        const usuario = await getCurrentUser(req);
+        const resenas = await authStore.getBookReviews(libroId);
+        const puntuacion = await authStore.getBookRating(libroId);
+        const propia = usuario ? await authStore.getUserReview(usuario.id, libroId) : null;
+        return res.json({
+            promedio: puntuacion.promedio,
+            cantidad: puntuacion.cantidad,
+            resenas: resenas.map(resena => ({
+                usuarioId: resena.usuario_id,
+                nombre: resena.nombre,
+                puntuacion: resena.puntuacion,
+                comentario: resena.comentario,
+                actualizado: resena.updated_at
+            })),
+            propia: propia ? {
+                puntuacion: propia.puntuacion,
+                comentario: propia.comentario,
+                actualizado: propia.updated_at
+            } : null
+        });
+    } catch (error) {
+        console.error('Error consultando reseñas:', error.message);
+        return res.status(500).json({ error: 'No se pudieron consultar las reseñas.' });
+    }
+});
+
+app.put('/api/libros/:libroId/resenas', async (req, res) => {
+    const libroId = Number(req.params.libroId);
+    const puntuacion = Number(req.body?.puntuacion);
+    const comentario = typeof req.body?.comentario === 'string'
+        ? req.body.comentario.trim()
+        : '';
+    if (!Number.isInteger(libroId) || libroId < 1) {
+        return res.status(400).json({ error: 'El identificador del libro no es válido.' });
+    }
+    if (!Number.isInteger(puntuacion) || puntuacion < 1 || puntuacion > 5) {
+        return res.status(400).json({ error: 'La puntuación debe estar entre 1 y 5.' });
+    }
+    if (comentario.length < 1 || comentario.length > 600) {
+        return res.status(400).json({ error: 'Escribe una reseña de entre 1 y 600 caracteres.' });
+    }
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para calificar y opinar.' });
+        if (!(await libroExiste(libroId))) return res.status(404).json({ error: 'El libro no existe.' });
+        await authStore.saveReview(usuario.id, libroId, puntuacion, comentario);
+        return res.json({ libroId, puntuacion, comentario });
+    } catch (error) {
+        console.error('Error guardando la reseña:', error.message);
+        return res.status(500).json({ error: 'No se pudo guardar la reseña.' });
+    }
+});
+
+app.delete('/api/libros/:libroId/resenas', async (req, res) => {
+    const libroId = Number(req.params.libroId);
+    if (!Number.isInteger(libroId) || libroId < 1) {
+        return res.status(400).json({ error: 'El identificador del libro no es válido.' });
+    }
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para eliminar tu reseña.' });
+        await authStore.deleteReview(usuario.id, libroId);
+        return res.status(204).end();
+    } catch (error) {
+        console.error('Error eliminando la reseña:', error.message);
+        return res.status(500).json({ error: 'No se pudo eliminar la reseña.' });
+    }
+});
+
+app.put('/api/admin/resenas/:libroId/:usuarioId', async (req, res) => {
+    const libroId = Number(req.params.libroId);
+    const usuarioId = Number(req.params.usuarioId);
+    const visible = req.body?.visible === true ? 1 : 0;
+    if (!Number.isInteger(libroId) || !Number.isInteger(usuarioId)) {
+        return res.status(400).json({ error: 'Los identificadores no son válidos.' });
+    }
+    try {
+        const usuario = await requiereRol(req, res, ['administrador']);
+        if (!usuario) return;
+        await authStore.setReviewVisibility(libroId, usuarioId, visible);
+        return res.json({ libroId, usuarioId, visible: Boolean(visible) });
+    } catch (error) {
+        console.error('Error moderando la reseña:', error.message);
+        return res.status(500).json({ error: 'No se pudo moderar la reseña.' });
     }
 });
 

@@ -26,4 +26,10 @@ Al usar Gemini se envían a Google los dos estados emocionales elegidos y los da
 
 El servidor crea las tablas de usuarios y sesiones en `database.db` al iniciar, sin borrar la tabla `libros` existente. El registro solicita nombre, correo y una contraseña de al menos 8 caracteres; las contraseñas se guardan usando scrypt y la sesión se mantiene en una cookie HttpOnly durante 7 días.
 
-`AUTH_DATABASE_PATH` puede definir una ruta distinta para la base de datos. En producción, sirve el sitio mediante HTTPS. El catálogo todavía se carga desde `libros.json` y la estantería sigue guardándose en el navegador; conectarlos a cada cuenta, junto con roles y administración, queda para los siguientes pasos.
+`AUTH_DATABASE_PATH` puede definir una ruta distinta para la base de datos. En producción, sirve el sitio mediante HTTPS. Los usuarios autenticados pueden guardar libros en Por leer, Leyendo, Leídos o Favoritos; estos datos se conservan en SQLite.
+
+Los roles disponibles son `lector`, `editor` y `administrador`. Para asignar administradores al registrar una cuenta, configura `ADMIN_EMAIL` con el correo que debe recibir ese rol. Los editores pueden modificar fichas del catálogo y los administradores también pueden eliminarlas y gestionar roles.
+
+Los lectores autenticados pueden guardar una puntuación y una reseña por obra. Las reseñas visibles alimentan el promedio público y los administradores pueden ocultarlas desde la API de moderación.
+
+El servidor añade cabeceras básicas de seguridad y limita intentos repetidos de registro e inicio de sesión. En despliegues públicos debe ejecutarse mediante HTTPS y configurar variables de entorno fuera del repositorio.

@@ -26,6 +26,7 @@
         <a href="#gamificacion">Minijuego</a>
         <a href="#estanteria">Mi Estantería (<span id="countEstanteria">0</span>)</a>
         <button id="accountNavLink" class="nav-account-link" type="button" aria-label="Iniciar sesión o crear una cuenta" aria-haspopup="dialog" aria-controls="accountDialog" aria-expanded="false">Entrar / Registrarse</button>
+        <a id="adminNavLink" href="#administracion" hidden>Administración</a>
       </nav>
     </div>
   </header>
@@ -142,10 +143,66 @@
     </div>
   </section>
 
+  <section id="administracion" class="section-base" hidden>
+    <div class="container">
+      <h2 class="section-title">Panel de administración</h2>
+      <p class="section-subtitle">Gestiona las obras disponibles en el catálogo.</p>
+      <p id="adminStatus" class="account-status" role="status" aria-live="polite" hidden></p>
+
+      <form id="adminBookForm" class="admin-book-form">
+        <input type="hidden" id="adminBookId" />
+        <div class="form-group">
+          <label for="adminTitle">Título</label>
+          <input id="adminTitle" name="titulo" maxlength="180" required />
+        </div>
+        <div class="form-group">
+          <label for="adminAuthor">Autor</label>
+          <input id="adminAuthor" name="autor" maxlength="180" required />
+        </div>
+        <div class="form-group">
+          <label for="adminGenre">Género</label>
+          <input id="adminGenre" name="genero" maxlength="80" required />
+        </div>
+        <div class="form-group">
+          <label for="adminIntensity">Intensidad (1-5)</label>
+          <input id="adminIntensity" name="intensidad" type="number" min="1" max="5" required />
+        </div>
+        <div class="form-group">
+          <label for="adminYear">Año</label>
+          <input id="adminYear" name="anio" maxlength="20" />
+        </div>
+        <div class="form-group admin-wide">
+          <label for="adminSynopsis">Sinopsis</label>
+          <textarea id="adminSynopsis" name="sinopsis" rows="4"></textarea>
+        </div>
+        <div class="form-group admin-wide">
+          <label for="adminWarnings">Advertencias</label>
+          <textarea id="adminWarnings" name="advertencias" rows="3"></textarea>
+        </div>
+        <div class="admin-actions admin-wide">
+          <button id="adminSaveButton" class="btn-primary" type="submit">Guardar libro</button>
+          <button id="adminCancelButton" class="btn-secondary" type="button" hidden>Cancelar edición</button>
+        </div>
+      </form>
+
+      <div id="adminCatalog" class="admin-catalog"></div>
+    </div>
+  </section>
+
   <!-- Mi Estantería Personal -->
   <section id="estanteria" class="section-base">
     <div class="container">
       <h2 class="section-title">Mi Estantería Personal</h2>
+      <div class="shelf-toolbar">
+        <label for="filtroEstanteria">Mostrar</label>
+        <select id="filtroEstanteria">
+          <option value="todos">Todos</option>
+          <option value="por_leer">Por leer</option>
+          <option value="leyendo">Leyendo</option>
+          <option value="leidos">Leídos</option>
+          <option value="favoritos">Favoritos</option>
+        </select>
+      </div>
       <div id="gridEstanteria" class="grid-libros">
         <p class="empty-msg">Aún no has guardado libros en tu estantería.</p>
       </div>
