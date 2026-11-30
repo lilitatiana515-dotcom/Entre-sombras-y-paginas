@@ -113,6 +113,10 @@
           <option value="Misterio">Misterio</option>
         </select>
 
+        <select id="filtroTrope">
+          <option value="Todos">Todos los tropes</option>
+        </select>
+
         <select id="filtroIntensidad">
           <option value="Todos">Cualquier intensidad</option>
           <option value="1">1 - Reconfortante / Suave</option>
@@ -153,7 +157,7 @@
   <section id="administracion" class="section-base" hidden>
     <div class="container">
       <h2 class="section-title">Panel de administración</h2>
-      <p class="section-subtitle">Gestiona las obras disponibles en el catálogo.</p>
+      <p class="section-subtitle">Gestiona el catálogo; las cuentas y sus roles son exclusivos de administración.</p>
       <p id="adminStatus" class="account-status" role="status" aria-live="polite" hidden></p>
 
       <form id="adminBookForm" class="admin-book-form">
@@ -179,6 +183,22 @@
           <input id="adminYear" name="anio" maxlength="20" />
         </div>
         <div class="form-group admin-wide">
+          <label for="adminTropes">Tropes (separados por coma)</label>
+          <input id="adminTropes" name="tropes" maxlength="500" />
+        </div>
+        <div class="form-group">
+          <label for="adminMood">Ánimo inicial</label>
+          <input id="adminMood" name="animo" maxlength="180" />
+        </div>
+        <div class="form-group">
+          <label for="adminEffect">Efecto emocional</label>
+          <input id="adminEffect" name="efecto" maxlength="180" />
+        </div>
+        <div class="form-group">
+          <label for="adminRhythm">Ritmo</label>
+          <input id="adminRhythm" name="ritmo" maxlength="80" />
+        </div>
+        <div class="form-group admin-wide">
           <label for="adminSynopsis">Sinopsis</label>
           <textarea id="adminSynopsis" name="sinopsis" rows="4"></textarea>
         </div>
@@ -193,6 +213,20 @@
       </form>
 
       <div id="adminCatalog" class="admin-catalog"></div>
+
+      <section id="adminUsersSection" class="admin-users" hidden aria-labelledby="adminUsersTitle">
+        <h3 id="adminUsersTitle">Cuentas y permisos</h3>
+        <p class="section-subtitle">Consulta las cuentas registradas y asigna su nivel de acceso.</p>
+        <p id="adminUsersStatus" class="account-status" role="status" aria-live="polite" hidden></p>
+        <div id="adminUsersList" class="admin-users-list"></div>
+      </section>
+
+      <section id="adminReviewsSection" class="admin-reviews" hidden aria-labelledby="adminReviewsTitle">
+        <h3 id="adminReviewsTitle">Moderación de reseñas</h3>
+        <p class="section-subtitle">Revisa las opiniones publicadas y controla su visibilidad.</p>
+        <p id="adminReviewsStatus" class="account-status" role="status" aria-live="polite" hidden></p>
+        <div id="adminReviewsList" class="admin-reviews-list"></div>
+      </section>
     </div>
   </section>
 
@@ -241,6 +275,7 @@
               <input id="loginPassword" name="password" type="password" autocomplete="current-password" maxlength="128" required />
             </div>
             <button class="btn-primary" type="submit">Entrar</button>
+            <button id="forgotPasswordButton" class="account-text-button" type="button">¿Olvidaste tu contraseña?</button>
           </form>
 
           <form id="registerForm" class="account-form" role="tabpanel" aria-labelledby="registerTab" hidden>
@@ -257,6 +292,30 @@
               <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
             </div>
             <button class="btn-primary" type="submit">Crear mi cuenta</button>
+          </form>
+
+          <form id="forgotPasswordForm" class="account-form" hidden>
+            <p>Escribe el correo de tu cuenta. Si existe, te enviaremos un enlace privado para crear una contraseña nueva.</p>
+            <div class="form-group">
+              <label for="forgotPasswordEmail">Correo electrónico</label>
+              <input id="forgotPasswordEmail" name="email" type="email" autocomplete="email" maxlength="254" required />
+            </div>
+            <button class="btn-primary" type="submit">Enviar instrucciones</button>
+            <button id="backToLoginFromForgot" class="account-text-button" type="button">Volver a iniciar sesión</button>
+          </form>
+
+          <form id="passwordResetForm" class="account-form" hidden>
+            <input id="passwordResetToken" name="token" type="hidden" />
+            <p>Elige una contraseña nueva para volver a tu estantería.</p>
+            <div class="form-group">
+              <label for="newPassword">Nueva contraseña</label>
+              <input id="newPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+            </div>
+            <div class="form-group">
+              <label for="confirmNewPassword">Repite la contraseña</label>
+              <input id="confirmNewPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+            </div>
+            <button class="btn-primary" type="submit">Guardar contraseña nueva</button>
           </form>
         </div>
 

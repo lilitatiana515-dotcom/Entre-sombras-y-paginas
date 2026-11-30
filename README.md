@@ -28,8 +28,16 @@ El servidor crea las tablas de usuarios y sesiones en `database.db` al iniciar, 
 
 `AUTH_DATABASE_PATH` puede definir una ruta distinta para la base de datos. En producción, sirve el sitio mediante HTTPS. Los usuarios autenticados pueden guardar libros en Por leer, Leyendo, Leídos o Favoritos; estos datos se conservan en SQLite.
 
-Los roles disponibles son `lector`, `editor` y `administrador`. Para asignar administradores al registrar una cuenta, configura `ADMIN_EMAIL` con el correo que debe recibir ese rol. Los editores pueden modificar fichas del catálogo y los administradores también pueden eliminarlas y gestionar roles.
+Los roles disponibles son `lector`, `editor` y `administrador`. Para asignar administradores al registrar una cuenta, configura `ADMIN_EMAIL` con el correo que debe recibir ese rol. Los editores pueden modificar fichas del catálogo y los administradores también pueden eliminarlas y gestionar roles desde el panel de administración. La propia cuenta de administrador no puede quitarse ese rol desde el panel.
 
-Los lectores autenticados pueden guardar una puntuación y una reseña por obra. Las reseñas visibles alimentan el promedio público y los administradores pueden ocultarlas desde la API de moderación.
+La recuperación de contraseña envía un enlace de un solo uso por Resend. Configura `RESEND_API_KEY`, un remitente verificado en `EMAIL_FROM` y la URL pública del sitio en `APP_BASE_URL`; los enlaces vencen en una hora y al cambiar la contraseña se cierran las sesiones existentes. La respuesta no revela si un correo está registrado. No pongas la clave de Resend en el código ni la compartas.
+
+Los lectores autenticados pueden guardar una puntuación, una reseña y el impacto emocional que les dejó cada obra. Las reseñas visibles alimentan el promedio público; los administradores pueden consultarlas y cambiar su visibilidad desde el panel de moderación.
 
 El servidor añade cabeceras básicas de seguridad y limita intentos repetidos de registro e inicio de sesión. En despliegues públicos debe ejecutarse mediante HTTPS y configurar variables de entorno fuera del repositorio.
+
+## Catálogo
+
+Al iniciar, el servidor importa `libros.json` en `catalogo_libros` solo si la tabla aún está vacía. Después SQLite es la fuente de verdad: catálogo, administración, recomendador y minijuego consultan `/api/libros`; los cambios del panel se guardan en la base de datos. Conserva `libros.json` como copia inicial para instalaciones nuevas.
+
+El catálogo permite filtrar por género, trope e intensidad. Se añadieron años de primera publicación cuando el título y el autor pudieron verificarse en [Open Library](https://openlibrary.org/) y, cuando había registro, contrastarse con [Wikidata](https://www.wikidata.org/). Las fichas sin coincidencia bibliográfica fiable conservan el año vacío y muestran “No especificado”; se pueden completar desde el formulario administrativo.

@@ -495,8 +495,8 @@
     if (!contenedor) return;
 
     try {
-      const respuesta = await fetch("libros.json");
-      if (!respuesta.ok) throw new Error("No se pudo cargar libros.json");
+      const respuesta = await fetch("/api/libros");
+      if (!respuesta.ok) throw new Error("No se pudo cargar el catálogo.");
       state.catalogo = await respuesta.json();
       inicializarPhaser();
       document.querySelectorAll(".game-mode-tab").forEach(tab => {

@@ -1,5 +1,5 @@
 const express = require('express');
-const fs = require('fs');
+const fs = require('node:fs/promises');
 const path = require('path');
 require('dotenv').config();
 const {
@@ -38,8 +38,10 @@ function limitarIntentos(req, res, siguientes) {
     const ruta = req.path;
     const clave = `${req.ip}:${ruta}`;
     const ahora = Date.now();
-    const limite = ruta.includes('register') ? 10 : 20;
-    const ventana = ruta.includes('register') ? 60 * 60 * 1000 : 15 * 60 * 1000;
+    const esRegistro = ruta.includes('register');
+    const esSolicitudRestablecimiento = ruta.endsWith('/forgot-password');
+    const limite = esRegistro ? 10 : esSolicitudRestablecimiento ? 5 : 20;
+    const ventana = esRegistro ? 60 * 60 * 1000 : 15 * 60 * 1000;
     let intento = intentosPorRuta.get(clave);
     if (!intento || intento.reiniciaEn <= ahora) {
         intento = { cantidad: 0, reiniciaEn: ahora + ventana };
@@ -80,28 +82,14 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-// Ruta para obtener todos los libros desde tu archivo libros.json
-app.get('/api/libros', (req, res) => {
-    const filePath = path.join(__dirname, 'libros.json');
-    fs.readFile(filePath, 'utf8', (err, data) => {
-        if (err) {
-            console.error("Error al leer el archivo:", err);
-            res.status(500).json({ error: "Error al consultar los libros del servidor" });
-        } else {
-            res.json(JSON.parse(data));
-        }
-    });
+app.get('/api/libros', async (req, res) => {
+    try {
+        return res.json(await authStore.getCatalog());
+    } catch (error) {
+        console.error('Error consultando libros en SQLite:', error.message);
+        return res.status(500).json({ error: 'Error al consultar los libros del servidor.' });
+    }
 });
-
-async function leerCatalogoParaAdministracion() {
-    const ruta = path.join(__dirname, 'libros.json');
-    return JSON.parse(await fs.promises.readFile(ruta, 'utf8'));
-}
-
-async function guardarCatalogoParaAdministracion(catalogo) {
-    const ruta = path.join(__dirname, 'libros.json');
-    await fs.promises.writeFile(ruta, JSON.stringify(catalogo, null, 2) + '\n', 'utf8');
-}
 
 function validarLibroAdministracion(libro) {
     if (!libro || typeof libro !== 'object') return 'Los datos del libro no son válidos.';
@@ -120,7 +108,7 @@ app.get('/api/admin/catalogo', async (req, res) => {
     try {
         const usuario = await requiereRol(req, res, ['editor', 'administrador']);
         if (!usuario) return;
-        const catalogo = await leerCatalogoParaAdministracion();
+        const catalogo = await authStore.getCatalog();
         return res.json({ libros: catalogo });
     } catch (error) {
         console.error('Error consultando el catálogo administrativo:', error.message);
@@ -138,10 +126,7 @@ app.post('/api/admin/catalogo', async (req, res) => {
         const errorValidacion = validarLibroAdministracion(datos);
         if (errorValidacion) return res.status(400).json({ error: errorValidacion });
 
-        const catalogo = await leerCatalogoParaAdministracion();
-        const siguienteId = catalogo.reduce((mayor, libro) => Math.max(mayor, Number(libro.id) || 0), 0) + 1;
         const libro = {
-            id: siguienteId,
             titulo: datos.titulo.trim(),
             autor: datos.autor.trim(),
             genero: datos.genero.trim(),
@@ -149,13 +134,13 @@ app.post('/api/admin/catalogo', async (req, res) => {
             anio: datos.anio || '',
             sinopsis: datos.sinopsis || '',
             tropes: datos.tropes || [],
-            animoInicial: datos.animoInicial || '',
-            animoResultado: datos.animoResultado || '',
+            animo: datos.animo || '',
+            efecto: datos.efecto || '',
+            ritmo: datos.ritmo || '',
             advertencias: datos.advertencias || ''
         };
-        catalogo.push(libro);
-        await guardarCatalogoParaAdministracion(catalogo);
-        return res.status(201).json({ libro });
+        const libroGuardado = await authStore.createCatalogBook(libro);
+        return res.status(201).json({ libro: libroGuardado });
     } catch (error) {
         console.error('Error agregando un libro:', error.message);
         return res.status(500).json({ error: 'No se pudo agregar el libro.' });
@@ -174,12 +159,9 @@ app.put('/api/admin/catalogo/:libroId', async (req, res) => {
         const errorValidacion = validarLibroAdministracion(datos);
         if (errorValidacion) return res.status(400).json({ error: errorValidacion });
 
-        const catalogo = await leerCatalogoParaAdministracion();
-        const indice = catalogo.findIndex(libro => Number(libro.id) === libroId);
-        if (indice < 0) return res.status(404).json({ error: 'El libro no existe.' });
-        catalogo[indice] = { ...catalogo[indice], ...datos, id: libroId };
-        await guardarCatalogoParaAdministracion(catalogo);
-        return res.json({ libro: catalogo[indice] });
+        const libro = await authStore.updateCatalogBook(libroId, datos);
+        if (!libro) return res.status(404).json({ error: 'El libro no existe.' });
+        return res.json({ libro });
     } catch (error) {
         console.error('Error editando un libro:', error.message);
         return res.status(500).json({ error: 'No se pudo editar el libro.' });
@@ -194,12 +176,10 @@ app.delete('/api/admin/catalogo/:libroId', async (req, res) => {
     try {
         const usuario = await requiereRol(req, res, ['administrador']);
         if (!usuario) return;
-        const catalogo = await leerCatalogoParaAdministracion();
-        const catalogoFiltrado = catalogo.filter(libro => Number(libro.id) !== libroId);
-        if (catalogoFiltrado.length === catalogo.length) {
+        const resultado = await authStore.deleteCatalogBook(libroId);
+        if (!resultado.changes) {
             return res.status(404).json({ error: 'El libro no existe.' });
         }
-        await guardarCatalogoParaAdministracion(catalogoFiltrado);
         return res.status(204).end();
     } catch (error) {
         console.error('Error eliminando un libro:', error.message);
@@ -352,6 +332,110 @@ app.post('/api/auth/logout', async (req, res) => {
     }
 });
 
+const PASSWORD_RESET_DURATION_MS = 60 * 60 * 1000;
+const PASSWORD_RESET_MESSAGE =
+    'Si la dirección corresponde a una cuenta, recibirás instrucciones para recuperar el acceso.';
+
+function getResendConfiguration() {
+    const apiKey = process.env.RESEND_API_KEY;
+    const sender = process.env.EMAIL_FROM;
+    const appBaseUrl = process.env.APP_BASE_URL;
+    if (!apiKey || !sender || !appBaseUrl) return null;
+
+    try {
+        const baseUrl = new URL(appBaseUrl);
+        if (!['http:', 'https:'].includes(baseUrl.protocol)) return null;
+        if (baseUrl.username || baseUrl.password) return null;
+        if (process.env.NODE_ENV === 'production' && baseUrl.protocol !== 'https:') return null;
+        return { apiKey, sender, baseUrl };
+    } catch {
+        return null;
+    }
+}
+
+app.post('/api/auth/forgot-password', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!esCorreoValido(email)) {
+        return res.status(400).json({ error: 'Escribe un correo electrónico válido.' });
+    }
+    const resend = getResendConfiguration();
+    if (!resend) {
+        return res.status(503).json({
+            error: 'La recuperación por correo todavía no está configurada.'
+        });
+    }
+
+    try {
+        const usuario = await authStore.findUserByEmail(email);
+        if (!usuario) return res.status(202).json({ mensaje: PASSWORD_RESET_MESSAGE });
+
+        const token = createSessionToken();
+        const tokenHash = hashSessionToken(token);
+        await authStore.createPasswordReset(
+            usuario.id,
+            tokenHash,
+            Date.now() + PASSWORD_RESET_DURATION_MS
+        );
+        const resetUrl = new URL('/', resend.baseUrl);
+        resetUrl.hash = `restablecer?token=${encodeURIComponent(token)}`;
+
+        try {
+            const respuestaCorreo = await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${resend.apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    from: resend.sender,
+                    to: [email],
+                    subject: 'Recupera el acceso a Entre Sombras y Páginas',
+                    html: `<p>Recibimos una solicitud para cambiar la contraseña de tu cuenta.</p>
+                      <p><a href="${resetUrl.href}">Crear una contraseña nueva</a></p>
+                      <p>Este enlace vence en una hora. Si no solicitaste el cambio, puedes ignorar este mensaje.</p>`,
+                    text: `Recibimos una solicitud para cambiar la contraseña de tu cuenta. Abre este enlace para crear una nueva: ${resetUrl.href}\n\nEl enlace vence en una hora. Si no solicitaste el cambio, puedes ignorar este mensaje.`
+                }),
+                signal: AbortSignal.timeout(10000)
+            });
+            if (!respuestaCorreo.ok) {
+                throw new Error(`Resend respondió con HTTP ${respuestaCorreo.status}.`);
+            }
+        } catch (error) {
+            console.error('No se pudo enviar el correo de recuperación:', error.message);
+        }
+
+        return res.status(202).json({ mensaje: PASSWORD_RESET_MESSAGE });
+    } catch (error) {
+        console.error('Error preparando la recuperación de contraseña:', error.message);
+        return res.status(500).json({ error: 'No se pudo procesar la solicitud.' });
+    }
+});
+
+app.post('/api/auth/reset-password', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
+    const token = typeof req.body?.token === 'string' ? req.body.token : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const tokenHash = hashSessionToken(token);
+    if (!tokenHash) {
+        return res.status(400).json({ error: 'El enlace no es válido o ya venció. Solicita uno nuevo.' });
+    }
+    if (password.length < 8 || password.length > 128) {
+        return res.status(400).json({ error: 'La contraseña debe tener entre 8 y 128 caracteres.' });
+    }
+
+    try {
+        const passwordHash = await hashPassword(password);
+        const restablecida = await authStore.consumePasswordReset(tokenHash, passwordHash);
+        if (!restablecida) {
+            return res.status(400).json({ error: 'El enlace no es válido o ya venció. Solicita uno nuevo.' });
+        }
+        clearSessionCookie(res);
+        return res.json({ mensaje: 'Tu contraseña cambió. Ya puedes iniciar sesión con la nueva.' });
+    } catch (error) {
+        console.error('Error restableciendo la contraseña:', error.message);
+        return res.status(500).json({ error: 'No se pudo cambiar la contraseña.' });
+    }
+});
+
 app.get('/api/admin/usuarios', async (req, res) => {
     try {
         const usuario = await requiereRol(req, res, ['administrador']);
@@ -381,7 +465,10 @@ app.put('/api/admin/usuarios/:usuarioId/rol', async (req, res) => {
         if (usuarioId === administrador.id && rol !== 'administrador') {
             return res.status(400).json({ error: 'No puedes retirar tu propio rol de administrador.' });
         }
-        await authStore.setUserRole(usuarioId, rol);
+        const resultado = await authStore.setUserRole(usuarioId, rol);
+        if (!resultado.changes) {
+            return res.status(404).json({ error: 'La cuenta no existe.' });
+        }
         return res.json({ usuarioId, rol });
     } catch (error) {
         console.error('Error cambiando el rol:', error.message);
@@ -467,8 +554,7 @@ app.delete('/api/estanteria/:libroId', async (req, res) => {
 });
 
 async function libroExiste(libroId) {
-    const catalogo = await leerCatalogoParaAdministracion();
-    return catalogo.some(libro => Number(libro.id) === libroId);
+    return Boolean(await authStore.getCatalogBook(libroId));
 }
 
 app.get('/api/libros/:libroId/resenas', async (req, res) => {
@@ -490,11 +576,13 @@ app.get('/api/libros/:libroId/resenas', async (req, res) => {
                 nombre: resena.nombre,
                 puntuacion: resena.puntuacion,
                 comentario: resena.comentario,
+                impactoEmocional: resena.impacto_emocional,
                 actualizado: resena.updated_at
             })),
             propia: propia ? {
                 puntuacion: propia.puntuacion,
                 comentario: propia.comentario,
+                impactoEmocional: propia.impacto_emocional,
                 actualizado: propia.updated_at
             } : null
         });
@@ -510,6 +598,9 @@ app.put('/api/libros/:libroId/resenas', async (req, res) => {
     const comentario = typeof req.body?.comentario === 'string'
         ? req.body.comentario.trim()
         : '';
+    const impactoEmocional = typeof req.body?.impactoEmocional === 'string'
+        ? req.body.impactoEmocional.trim()
+        : '';
     if (!Number.isInteger(libroId) || libroId < 1) {
         return res.status(400).json({ error: 'El identificador del libro no es válido.' });
     }
@@ -519,12 +610,15 @@ app.put('/api/libros/:libroId/resenas', async (req, res) => {
     if (comentario.length < 1 || comentario.length > 600) {
         return res.status(400).json({ error: 'Escribe una reseña de entre 1 y 600 caracteres.' });
     }
+    if (impactoEmocional.length < 1 || impactoEmocional.length > 120) {
+        return res.status(400).json({ error: 'Describe el impacto emocional en 1-120 caracteres.' });
+    }
     try {
         const usuario = await getCurrentUser(req);
         if (!usuario) return res.status(401).json({ error: 'Inicia sesión para calificar y opinar.' });
         if (!(await libroExiste(libroId))) return res.status(404).json({ error: 'El libro no existe.' });
-        await authStore.saveReview(usuario.id, libroId, puntuacion, comentario);
-        return res.json({ libroId, puntuacion, comentario });
+        await authStore.saveReview(usuario.id, libroId, puntuacion, comentario, impactoEmocional);
+        return res.json({ libroId, puntuacion, comentario, impactoEmocional });
     } catch (error) {
         console.error('Error guardando la reseña:', error.message);
         return res.status(500).json({ error: 'No se pudo guardar la reseña.' });
@@ -547,17 +641,45 @@ app.delete('/api/libros/:libroId/resenas', async (req, res) => {
     }
 });
 
+app.get('/api/admin/resenas', async (req, res) => {
+    try {
+        const usuario = await requiereRol(req, res, ['administrador']);
+        if (!usuario) return;
+        const resenas = await authStore.listReviewsForModeration();
+        return res.json({
+            resenas: resenas.map(resena => ({
+                usuarioId: resena.usuario_id,
+                nombre: resena.nombre,
+                libroId: resena.libro_id,
+                libroTitulo: resena.libro_titulo,
+                puntuacion: resena.puntuacion,
+                comentario: resena.comentario,
+                impactoEmocional: resena.impacto_emocional,
+                visible: Boolean(resena.visible),
+                actualizado: resena.updated_at
+            }))
+        });
+    } catch (error) {
+        console.error('Error consultando reseñas para moderación:', error.message);
+        return res.status(500).json({ error: 'No se pudieron consultar las reseñas.' });
+    }
+});
+
 app.put('/api/admin/resenas/:libroId/:usuarioId', async (req, res) => {
     const libroId = Number(req.params.libroId);
     const usuarioId = Number(req.params.usuarioId);
-    const visible = req.body?.visible === true ? 1 : 0;
+    if (typeof req.body?.visible !== 'boolean') {
+        return res.status(400).json({ error: 'Indica si la reseña debe estar visible.' });
+    }
+    const visible = req.body.visible ? 1 : 0;
     if (!Number.isInteger(libroId) || !Number.isInteger(usuarioId)) {
         return res.status(400).json({ error: 'Los identificadores no son válidos.' });
     }
     try {
         const usuario = await requiereRol(req, res, ['administrador']);
         if (!usuario) return;
-        await authStore.setReviewVisibility(libroId, usuarioId, visible);
+        const resultado = await authStore.setReviewVisibility(libroId, usuarioId, visible);
+        if (!resultado.changes) return res.status(404).json({ error: 'La reseña no existe.' });
         return res.json({ libroId, usuarioId, visible: Boolean(visible) });
     } catch (error) {
         console.error('Error moderando la reseña:', error.message);
@@ -634,9 +756,9 @@ app.post('/api/recomendaciones', async (req, res) => {
 
     let catalogo;
     try {
-        catalogo = JSON.parse(await fs.promises.readFile(path.join(__dirname, 'libros.json'), 'utf8'));
+        catalogo = await authStore.getCatalog();
     } catch (error) {
-        console.error('Error leyendo libros.json para el recomendador:', error.message);
+        console.error('Error leyendo el catálogo SQLite para el recomendador:', error.message);
         return res.status(500).json({ error: 'No se pudo cargar el catálogo de libros.' });
     }
 
@@ -715,7 +837,10 @@ app.post('/api/recomendaciones', async (req, res) => {
 
 const PORT = process.env.PORT || 3001;
 async function iniciarServidor() {
-    await authStore.initialize();
+    const catalogoSemilla = JSON.parse(
+        await fs.readFile(path.join(__dirname, 'libros.json'), 'utf8')
+    );
+    await authStore.initialize(catalogoSemilla);
     app.listen(PORT, () => {
         console.log(`Servidor backend corriendo en http://localhost:${PORT}`);
     });

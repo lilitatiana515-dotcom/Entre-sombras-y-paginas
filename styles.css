@@ -474,7 +474,7 @@ input[type="text"]:focus {
 /* Filtros */
 .filtros-bar {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
   gap: 1rem;
   margin: 1.5rem 0 2rem;
 }
@@ -1304,6 +1304,10 @@ input[type="text"]:focus {
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.account-tabs[hidden] {
+  display: none;
+}
+
 .account-tab {
   padding: 0.65rem 0.8rem;
   border: 0;
@@ -1346,6 +1350,23 @@ input[type="text"]:focus {
 
 .account-form .btn-primary {
   justify-self: start;
+}
+
+.account-text-button {
+  justify-self: start;
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-gold);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.account-text-button:hover {
+  color: var(--text-main);
 }
 
 .account-form[hidden],
@@ -1471,6 +1492,145 @@ input[type="text"]:focus {
   flex-wrap: wrap;
 }
 
+.admin-users {
+  margin-top: 2.5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid rgba(199, 168, 107, 0.2);
+}
+
+.admin-users h3 {
+  margin-bottom: 0.45rem;
+  color: var(--accent-gold);
+  font-family: 'Cinzel', serif;
+  font-size: 1.2rem;
+}
+
+.admin-users .section-subtitle {
+  margin-bottom: 1rem;
+}
+
+.admin-users-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.admin-user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-subtle);
+  background: rgba(25, 22, 23, 0.72);
+}
+
+.admin-user-details {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.admin-user-details span,
+.admin-user-details small {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.admin-user-details small {
+  font-size: 0.75rem;
+}
+
+.admin-role-control {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.admin-role-control select {
+  min-width: 9.5rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #55484a;
+  border-radius: 3px;
+  background: #100e0f;
+  color: var(--text-main);
+  font: inherit;
+}
+
+.admin-role-control select:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.admin-role-control select:disabled {
+  opacity: 0.72;
+}
+
+.admin-reviews {
+  margin-top: 2.5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid rgba(199, 168, 107, 0.2);
+}
+
+.admin-reviews h3 {
+  margin-bottom: 0.45rem;
+  color: var(--accent-gold);
+  font-family: 'Cinzel', serif;
+  font-size: 1.2rem;
+}
+
+.admin-reviews .section-subtitle {
+  margin-bottom: 1rem;
+}
+
+.admin-reviews-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.admin-review-row {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-subtle);
+  background: rgba(25, 22, 23, 0.72);
+}
+
+.admin-review-heading,
+.admin-review-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.admin-review-heading span,
+.admin-review-impact {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.admin-review-row > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-review-impact strong {
+  color: var(--accent-gold);
+}
+
+.review-visibility {
+  font-size: 0.8rem;
+}
+
+.review-visibility.is-visible {
+  color: #b6c8a9;
+}
+
+.review-visibility.is-hidden {
+  color: #e2b5b5;
+}
+
 .account-email {
   color: var(--text-muted);
   overflow-wrap: anywhere;
@@ -1508,6 +1668,15 @@ input[type="text"]:focus {
   color: var(--text-main);
 }
 
+.review-item .review-impact {
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.review-impact strong {
+  color: var(--accent-gold);
+}
+
 .review-item small {
   color: var(--text-muted);
 }
@@ -1519,6 +1688,7 @@ input[type="text"]:focus {
 }
 
 .review-form select,
+.review-form input,
 .review-form textarea {
   width: 100%;
   background-color: #100e0f;
@@ -1598,6 +1768,17 @@ input[type="text"]:focus {
     flex-direction: column;
   }
 
+  .admin-user-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-review-heading,
+  .admin-review-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .menu-toggle {
     display: block;
   }
@@ -1630,6 +1811,14 @@ input[type="text"]:focus {
 }
 
 @media (max-width: 1100px) and (min-width: 769px) {
+  .filtros-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filtros-bar input {
+    grid-column: 1 / -1;
+  }
+
   .logo-text {
     font-size: 1rem;
   }

@@ -45,7 +45,7 @@ function createAuthStore(databasePath) {
     });
   }
 
-  async function initialize() {
+  async function initialize(catalogSeed = []) {
     await run("PRAGMA foreign_keys = ON");
     await run(`
       CREATE TABLE IF NOT EXISTS usuarios (
@@ -70,6 +70,15 @@ function createAuthStore(databasePath) {
     `);
     await run("CREATE INDEX IF NOT EXISTS idx_sesiones_expira ON sesiones(expires_at)");
     await run(`
+      CREATE TABLE IF NOT EXISTS restablecimientos_contrasena (
+        usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+        token_hash TEXT NOT NULL UNIQUE,
+        expires_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    `);
+    await run("CREATE INDEX IF NOT EXISTS idx_restablecimientos_expira ON restablecimientos_contrasena(expires_at)");
+    await run(`
       CREATE TABLE IF NOT EXISTS estanteria (
         usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
         libro_id INTEGER NOT NULL,
@@ -86,18 +95,105 @@ function createAuthStore(databasePath) {
         libro_id INTEGER NOT NULL,
         puntuacion INTEGER NOT NULL CHECK(puntuacion BETWEEN 1 AND 5),
         comentario TEXT NOT NULL CHECK(length(comentario) BETWEEN 1 AND 600),
+        impacto_emocional TEXT NOT NULL DEFAULT '',
         visible INTEGER NOT NULL DEFAULT 1 CHECK(visible IN (0, 1)),
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (usuario_id, libro_id)
       )
     `);
+    const columnasResenas = await all("PRAGMA table_info(resenas)");
+    if (!columnasResenas.some(columna => columna.name === "impacto_emocional")) {
+      await run("ALTER TABLE resenas ADD COLUMN impacto_emocional TEXT NOT NULL DEFAULT ''");
+    }
     await run("CREATE INDEX IF NOT EXISTS idx_resenas_libro ON resenas(libro_id)");
+    await run(`
+      CREATE TABLE IF NOT EXISTS catalogo_libros (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        titulo TEXT NOT NULL,
+        autor TEXT NOT NULL,
+        genero TEXT NOT NULL,
+        intensidad INTEGER NOT NULL CHECK(intensidad BETWEEN 1 AND 5),
+        datos_json TEXT NOT NULL
+      )
+    `);
+    await run("CREATE INDEX IF NOT EXISTS idx_catalogo_genero ON catalogo_libros(genero)");
+    const catalogCount = await get("SELECT COUNT(*) AS cantidad FROM catalogo_libros");
+    if (catalogCount.cantidad === 0 && Array.isArray(catalogSeed) && catalogSeed.length) {
+      await run("BEGIN IMMEDIATE");
+      try {
+        for (const libro of catalogSeed) {
+          await insertCatalogBook(libro);
+        }
+        await run("COMMIT");
+      } catch (error) {
+        await run("ROLLBACK");
+        throw error;
+      }
+    }
     await run("DELETE FROM sesiones WHERE expires_at <= ?", [Date.now()]);
+    await run("DELETE FROM restablecimientos_contrasena WHERE expires_at <= ?", [Date.now()]);
+  }
+
+  async function insertCatalogBook(book) {
+    const fields = [
+      String(book.titulo || ""),
+      String(book.autor || ""),
+      String(book.genero || ""),
+      Number(book.intensidad),
+      JSON.stringify(book)
+    ];
+    if (Number.isSafeInteger(Number(book.id)) && Number(book.id) > 0) {
+      return run(
+        `INSERT INTO catalogo_libros (id, titulo, autor, genero, intensidad, datos_json)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [Number(book.id), ...fields]
+      );
+    }
+    return run(
+      `INSERT INTO catalogo_libros (titulo, autor, genero, intensidad, datos_json)
+       VALUES (?, ?, ?, ?, ?)`,
+      fields
+    );
   }
 
   return {
     initialize,
+    async getCatalog() {
+      const rows = await all("SELECT datos_json FROM catalogo_libros ORDER BY id");
+      return rows.map(row => JSON.parse(row.datos_json));
+    },
+    async getCatalogBook(bookId) {
+      const row = await get("SELECT datos_json FROM catalogo_libros WHERE id = ?", [bookId]);
+      return row ? JSON.parse(row.datos_json) : null;
+    },
+    async createCatalogBook(book) {
+      const result = await insertCatalogBook(book);
+      const savedBook = { ...book, id: result.lastID };
+      return savedBook;
+    },
+    async updateCatalogBook(bookId, changes) {
+      const currentBook = await this.getCatalogBook(bookId);
+      if (!currentBook) return null;
+      const updatedBook = { ...currentBook, ...changes, id: bookId };
+      await run(
+        `UPDATE catalogo_libros
+         SET titulo = ?, autor = ?, genero = ?, intensidad = ?, datos_json = ?
+         WHERE id = ?`,
+        [
+          String(updatedBook.titulo || ""),
+          String(updatedBook.autor || ""),
+          String(updatedBook.genero || ""),
+          Number(updatedBook.intensidad),
+          JSON.stringify(updatedBook),
+          bookId
+        ]
+      );
+      return updatedBook;
+    },
+    deleteCatalogBook(bookId) {
+      return run("DELETE FROM catalogo_libros WHERE id = ?", [bookId]);
+    },
     async createUser(nombre, email, passwordHash, role = 'lector') {
       const result = await run(
         "INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES (?, ?, ?, ?)",
@@ -144,7 +240,7 @@ function createAuthStore(databasePath) {
     getBookReviews(bookId) {
       return all(
         `SELECT resenas.usuario_id, usuarios.nombre, resenas.puntuacion,
-                resenas.comentario, resenas.updated_at
+                resenas.comentario, resenas.impacto_emocional, resenas.updated_at
          FROM resenas
          JOIN usuarios ON usuarios.id = resenas.usuario_id
          WHERE resenas.libro_id = ? AND resenas.visible = 1
@@ -163,22 +259,36 @@ function createAuthStore(databasePath) {
     },
     getUserReview(userId, bookId) {
       return get(
-        `SELECT usuario_id, libro_id, puntuacion, comentario, visible, updated_at
+        `SELECT usuario_id, libro_id, puntuacion, comentario,
+                impacto_emocional, visible, updated_at
          FROM resenas
          WHERE usuario_id = ? AND libro_id = ?`,
         [userId, bookId]
       );
     },
-    async saveReview(userId, bookId, rating, comment) {
+    listReviewsForModeration() {
+      return all(
+        `SELECT resenas.usuario_id, resenas.libro_id, resenas.puntuacion,
+                resenas.comentario, resenas.impacto_emocional, resenas.visible,
+                resenas.updated_at, usuarios.nombre, catalogo_libros.titulo AS libro_titulo
+         FROM resenas
+         JOIN usuarios ON usuarios.id = resenas.usuario_id
+         LEFT JOIN catalogo_libros ON catalogo_libros.id = resenas.libro_id
+         ORDER BY resenas.updated_at DESC`
+      );
+    },
+    async saveReview(userId, bookId, rating, comment, emotionalImpact) {
       await run(
-        `INSERT INTO resenas (usuario_id, libro_id, puntuacion, comentario, visible, updated_at)
-         VALUES (?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+        `INSERT INTO resenas
+           (usuario_id, libro_id, puntuacion, comentario, impacto_emocional, visible, updated_at)
+         VALUES (?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
          ON CONFLICT(usuario_id, libro_id)
          DO UPDATE SET puntuacion = excluded.puntuacion,
                        comentario = excluded.comentario,
+                       impacto_emocional = excluded.impacto_emocional,
                        visible = 1,
                        updated_at = CURRENT_TIMESTAMP`,
-        [userId, bookId, rating, comment]
+        [userId, bookId, rating, comment, emotionalImpact]
       );
     },
     deleteReview(userId, bookId) {
@@ -214,6 +324,39 @@ function createAuthStore(databasePath) {
     },
     deleteSession(tokenHash) {
       return run("DELETE FROM sesiones WHERE token_hash = ?", [tokenHash]);
+    },
+    createPasswordReset(userId, tokenHash, expiresAt) {
+      return run(
+        `INSERT INTO restablecimientos_contrasena (usuario_id, token_hash, expires_at, created_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(usuario_id)
+         DO UPDATE SET token_hash = excluded.token_hash,
+                       expires_at = excluded.expires_at,
+                       created_at = excluded.created_at`,
+        [userId, tokenHash, expiresAt, Date.now()]
+      );
+    },
+    async consumePasswordReset(tokenHash, passwordHash, now = Date.now()) {
+      await run("BEGIN IMMEDIATE");
+      try {
+        const reset = await get(
+          "SELECT usuario_id FROM restablecimientos_contrasena WHERE token_hash = ? AND expires_at > ?",
+          [tokenHash, now]
+        );
+        if (!reset) {
+          await run("DELETE FROM restablecimientos_contrasena WHERE token_hash = ?", [tokenHash]);
+          await run("COMMIT");
+          return false;
+        }
+        await run("UPDATE usuarios SET password_hash = ? WHERE id = ?", [passwordHash, reset.usuario_id]);
+        await run("DELETE FROM sesiones WHERE usuario_id = ?", [reset.usuario_id]);
+        await run("DELETE FROM restablecimientos_contrasena WHERE usuario_id = ?", [reset.usuario_id]);
+        await run("COMMIT");
+        return true;
+      } catch (error) {
+        await run("ROLLBACK");
+        throw error;
+      }
     },
     close() {
       return new Promise((resolve, reject) => {

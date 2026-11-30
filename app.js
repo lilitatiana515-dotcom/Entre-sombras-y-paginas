@@ -10,6 +10,7 @@ const countEstanteria = document.getElementById("countEstanteria");
 const contadorLibros = document.getElementById("contadorLibros");
 const buscador = document.getElementById("buscador");
 const filtroGenero = document.getElementById("filtroGenero");
+const filtroTrope = document.getElementById("filtroTrope");
 const filtroIntensidad = document.getElementById("filtroIntensidad");
 const estadoRecomendador = document.getElementById("estadoRecomendador");
 const accountForms = document.getElementById("accountForms");
@@ -20,6 +21,8 @@ const accountDialog = document.getElementById("accountDialog");
 const closeAccountDialog = document.getElementById("closeAccountDialog");
 const loginForm = document.getElementById("loginForm");
 const registerForm = document.getElementById("registerForm");
+const forgotPasswordForm = document.getElementById("forgotPasswordForm");
+const passwordResetForm = document.getElementById("passwordResetForm");
 const loginTab = document.getElementById("loginTab");
 const registerTab = document.getElementById("registerTab");
 const modalLibro = document.getElementById("modalLibro");
@@ -31,8 +34,15 @@ const adminSection = document.getElementById("administracion");
 const adminStatus = document.getElementById("adminStatus");
 const adminBookForm = document.getElementById("adminBookForm");
 const adminCatalog = document.getElementById("adminCatalog");
+const adminUsersSection = document.getElementById("adminUsersSection");
+const adminUsersStatus = document.getElementById("adminUsersStatus");
+const adminUsersList = document.getElementById("adminUsersList");
+const adminReviewsSection = document.getElementById("adminReviewsSection");
+const adminReviewsStatus = document.getElementById("adminReviewsStatus");
+const adminReviewsList = document.getElementById("adminReviewsList");
 let elementoConFocoPrevio = null;
 let overflowBodyPrevio = "";
+let tokenRestablecimiento = "";
 const titulosAlternativosPortada = {
   "El olvido más dulce": "The Sweetest Oblivion",
   "The Ritual": "The Ritual: A Dark College Romance",
@@ -138,18 +148,20 @@ document.getElementById("menuToggle").addEventListener("click", () => {
   document.getElementById("navLinks").classList.toggle("open");
 });
 
-// Cargar libros desde libros.json
+// Cargar libros desde el catálogo SQLite del servidor
 async function cargarCatalogo() {
   try {
-    const respuesta = await fetch("libros.json");
+    const respuesta = await fetch("/api/libros");
+    if (!respuesta.ok) throw new Error("No se pudo consultar el catálogo.");
     librosDB = await respuesta.json();
+    actualizarFiltroTropes();
     contadorLibros.textContent = `${librosDB.length} obras disponibles`;
     renderizarCatalogo(librosDB);
     actualizarEstanteria();
   } catch (error) {
-    console.error("Error cargando libros.json:", error);
+    console.error("Error cargando el catálogo:", error);
     contadorLibros.textContent = "Error de carga";
-    gridCatalogo.innerHTML = `<p>Abre <strong>index.html</strong> usando la extensión <em>Live Server</em> en VS Code para visualizar el catálogo.</p>`;
+    gridCatalogo.innerHTML = `<p>No pudimos cargar el catálogo. Comprueba que el servidor esté iniciado e inténtalo de nuevo.</p>`;
   }
 }
 
@@ -239,29 +251,47 @@ function renderizarCatalogo(lista) {
   gridCatalogo.innerHTML = lista.map(l => crearTarjetaHTML(l)).join("");
 }
 
+function obtenerTropes(libro) {
+  if (Array.isArray(libro.tropes)) {
+    return libro.tropes.map(trope => String(trope).trim()).filter(Boolean);
+  }
+  return typeof libro.tropes === "string"
+    ? libro.tropes.split(",").map(trope => trope.trim()).filter(Boolean)
+    : [];
+}
+
+function actualizarFiltroTropes() {
+  const seleccionActual = filtroTrope.value;
+  const tropes = [...new Set(librosDB.flatMap(obtenerTropes))]
+    .sort((a, b) => a.localeCompare(b, "es"));
+  filtroTrope.replaceChildren(
+    new Option("Todos los tropes", "Todos"),
+    ...tropes.map(trope => new Option(trope, trope))
+  );
+  if (tropes.includes(seleccionActual)) filtroTrope.value = seleccionActual;
+}
+
 // Filtros combinados (con validación segura para tropes)
 function aplicarFiltros() {
   const texto = buscador.value.toLowerCase();
   const genero = filtroGenero.value;
+  const trope = filtroTrope.value.toLocaleLowerCase();
   const intensidad = filtroIntensidad.value;
 
   const filtrados = librosDB.filter(libro => {
-    let coincideTropes = false;
-    if (Array.isArray(libro.tropes)) {
-      coincideTropes = libro.tropes.some(t => t.toLowerCase().includes(texto));
-    } else if (typeof libro.tropes === "string") {
-      coincideTropes = libro.tropes.toLowerCase().includes(texto);
-    }
-
+    const tropes = obtenerTropes(libro);
+    const coincideTropes = tropes.some(item => item.toLowerCase().includes(texto));
     const coincideTexto =
       libro.titulo.toLowerCase().includes(texto) ||
       libro.autor.toLowerCase().includes(texto) ||
       coincideTropes;
 
     const coincideGenero = genero === "Todos" || libro.genero === genero;
+    const coincideTrope = trope === "todos" ||
+      tropes.some(item => item.toLocaleLowerCase() === trope);
     const coincideIntensidad = intensidad === "Todos" || libro.intensidad === Number(intensidad);
     
-    return coincideTexto && coincideGenero && coincideIntensidad;
+    return coincideTexto && coincideGenero && coincideTrope && coincideIntensidad;
   });
 
   renderizarCatalogo(filtrados);
@@ -269,6 +299,7 @@ function aplicarFiltros() {
 
 buscador.addEventListener("input", aplicarFiltros);
 filtroGenero.addEventListener("change", aplicarFiltros);
+filtroTrope.addEventListener("change", aplicarFiltros);
 filtroIntensidad.addEventListener("change", aplicarFiltros);
 filtroEstanteria?.addEventListener("change", actualizarEstanteria);
 
@@ -376,6 +407,7 @@ async function cargarResenasLibro(libroId) {
           <article class="review-item">
             <strong>${"★".repeat(resena.puntuacion)}${"☆".repeat(5 - resena.puntuacion)}</strong>
             <p>${escaparHTML(resena.comentario)}</p>
+            <p class="review-impact"><strong>Impacto emocional:</strong> ${escaparHTML(resena.impactoEmocional || "Sin indicar")}</p>
             <small>— ${escaparHTML(resena.nombre)}</small>
           </article>
         `).join("")
@@ -386,17 +418,24 @@ async function cargarResenasLibro(libroId) {
       if (datos.propia) {
         document.getElementById("reviewRating").value = String(datos.propia.puntuacion);
         document.getElementById("reviewComment").value = datos.propia.comentario;
+        document.getElementById("reviewEmotionalImpact").value = datos.propia.impactoEmocional || "";
         document.getElementById("deleteReviewButton").hidden = false;
+      } else {
+        document.getElementById("reviewRating").value = "";
+        document.getElementById("reviewComment").value = "";
+        document.getElementById("reviewEmotionalImpact").value = "";
+        document.getElementById("deleteReviewButton").hidden = true;
       }
       formulario.onsubmit = async evento => {
         evento.preventDefault();
         const puntuacion = Number(document.getElementById("reviewRating").value);
         const comentario = document.getElementById("reviewComment").value;
+        const impactoEmocional = document.getElementById("reviewEmotionalImpact").value;
         try {
           const respuestaGuardar = await fetch(`/api/libros/${libroId}/resenas`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ puntuacion, comentario })
+            body: JSON.stringify({ puntuacion, comentario, impactoEmocional })
           });
           const resultado = await leerRespuestaJSON(respuestaGuardar);
           if (!respuestaGuardar.ok) throw new Error(resultado.error || "No se pudo guardar la reseña.");
@@ -434,13 +473,7 @@ window.verDetalle = function(id) {
     return;
   }
 
-  const tropes = Array.isArray(libro.tropes)
-    ? libro.tropes
-    : typeof libro.tropes === "string"
-      ? libro.tropes.split(",")
-      : [];
-  const tropesHTML = tropes
-    .map(trope => trope.trim())
+  const tropesHTML = obtenerTropes(libro)
     .filter(Boolean)
     .map(trope => `<span class="trope-pill">${escaparHTML(trope)}</span>`)
     .join("") || `<span class="detail-empty">Sin información disponible</span>`;
@@ -449,6 +482,7 @@ window.verDetalle = function(id) {
   const animo = escaparHTML(libro.animo || "No especificado");
   const efecto = escaparHTML(libro.efecto || "No especificado");
   const ritmo = escaparHTML(libro.ritmo || "No especificado");
+  const anio = escaparHTML(libro.anio || "No especificado");
   const intensidad = Number(libro.intensidad);
   const intensidadSegura = Number.isFinite(intensidad)
     ? Math.min(5, Math.max(0, Math.round(intensidad)))
@@ -485,6 +519,10 @@ window.verDetalle = function(id) {
           <div class="detail-meta-item">
             <span>Ritmo</span>
             <strong>${ritmo}</strong>
+          </div>
+          <div class="detail-meta-item">
+            <span>Año</span>
+            <strong>${anio}</strong>
           </div>
         </div>
 
@@ -523,6 +561,9 @@ window.verDetalle = function(id) {
               </select>
               <label for="reviewComment">Tu reseña</label>
               <textarea id="reviewComment" maxlength="600" rows="4" required></textarea>
+              <label for="reviewEmotionalImpact">¿Qué impacto emocional te dejó?</label>
+              <input id="reviewEmotionalImpact" type="text" maxlength="120"
+                placeholder="Por ejemplo: esperanza, tensión o calma" required />
               <div class="review-actions">
                 <button class="btn-primary" type="submit">Guardar reseña</button>
                 <button id="deleteReviewButton" class="btn-secondary" type="button" hidden>Eliminar reseña</button>
@@ -593,6 +634,18 @@ function mostrarEstadoAdmin(mensaje, tipo = "") {
   adminStatus.hidden = !mensaje;
 }
 
+function mostrarEstadoUsuariosAdmin(mensaje, tipo = "") {
+  adminUsersStatus.textContent = mensaje;
+  adminUsersStatus.className = `account-status${tipo ? ` is-${tipo}` : ""}`;
+  adminUsersStatus.hidden = !mensaje;
+}
+
+function mostrarEstadoResenasAdmin(mensaje, tipo = "") {
+  adminReviewsStatus.textContent = mensaje;
+  adminReviewsStatus.className = `account-status${tipo ? ` is-${tipo}` : ""}`;
+  adminReviewsStatus.hidden = !mensaje;
+}
+
 async function cargarCatalogoAdministrativo() {
   if (!cuentaAutenticada) return;
   try {
@@ -619,6 +672,138 @@ async function cargarCatalogoAdministrativo() {
   }
 }
 
+async function cargarUsuariosAdministrativos() {
+  if (cuentaAutenticada?.rol !== "administrador") return;
+  try {
+    const respuesta = await fetch("/api/admin/usuarios");
+    const datos = await leerRespuestaJSON(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudieron cargar las cuentas.");
+    if (cuentaAutenticada?.rol !== "administrador") return;
+    if (!datos.usuarios.length) {
+      adminUsersList.innerHTML = `<p class="empty-msg">Todavía no hay cuentas registradas.</p>`;
+      return;
+    }
+
+    adminUsersList.innerHTML = datos.usuarios.map(usuario => {
+      const esCuentaActual = usuario.id === cuentaAutenticada.id;
+      const opcionesRol = [
+        ["lector", "Lector"],
+        ["editor", "Editor"],
+        ["administrador", "Administrador"]
+      ].map(([valor, etiqueta]) => `
+        <option value="${valor}" ${usuario.rol === valor ? "selected" : ""}>${etiqueta}</option>
+      `).join("");
+      const fechaRegistro = usuario.created_at
+        ? new Date(`${usuario.created_at.replace(" ", "T")}Z`).toLocaleDateString("es", {
+            year: "numeric",
+            month: "short",
+            day: "numeric"
+          })
+        : "Fecha no disponible";
+      return `
+        <article class="admin-user-row">
+          <div class="admin-user-details">
+            <strong>${escaparHTML(usuario.nombre)}</strong>
+            <span>${escaparHTML(usuario.email)}</span>
+            <small>Cuenta ${usuario.id} · Registro: ${escaparHTML(fechaRegistro)}</small>
+          </div>
+          <label class="admin-role-control">
+            <span>Rol</span>
+            <select data-user-role data-user-id="${usuario.id}" data-current-role="${escaparHTML(usuario.rol)}"
+              aria-label="Rol de ${escaparHTML(usuario.nombre)}"
+              ${esCuentaActual ? "disabled title='Tu rol de administrador está protegido'" : ""}>
+              ${opcionesRol}
+            </select>
+          </label>
+        </article>
+      `;
+    }).join("");
+  } catch (error) {
+    console.error("Error cargando las cuentas administrativas:", error);
+    mostrarEstadoUsuariosAdmin(error.message, "error");
+  }
+}
+
+async function cargarResenasAdministrativas() {
+  if (cuentaAutenticada?.rol !== "administrador") return;
+  try {
+    const respuesta = await fetch("/api/admin/resenas");
+    const datos = await leerRespuestaJSON(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudieron cargar las reseñas.");
+    if (cuentaAutenticada?.rol !== "administrador") return;
+    if (!datos.resenas.length) {
+      adminReviewsList.innerHTML = `<p class="empty-msg">Todavía no hay reseñas para moderar.</p>`;
+      return;
+    }
+
+    adminReviewsList.innerHTML = datos.resenas.map(resena => `
+      <article class="admin-review-row">
+        <div class="admin-review-heading">
+          <strong>${escaparHTML(resena.libroTitulo || `Libro ${resena.libroId}`)}</strong>
+          <span>${"★".repeat(resena.puntuacion)}${"☆".repeat(5 - resena.puntuacion)} · ${escaparHTML(resena.nombre)}</span>
+        </div>
+        <p>${escaparHTML(resena.comentario)}</p>
+        <p class="admin-review-impact"><strong>Impacto emocional:</strong> ${escaparHTML(resena.impactoEmocional || "Sin indicar")}</p>
+        <div class="admin-review-actions">
+          <span class="review-visibility${resena.visible ? " is-visible" : " is-hidden"}">${resena.visible ? "Visible" : "Oculta"}</span>
+          <button class="btn-secondary" type="button" data-review-visibility
+            data-book-id="${resena.libroId}" data-user-id="${resena.usuarioId}"
+            data-visible="${resena.visible}">
+            ${resena.visible ? "Ocultar reseña" : "Mostrar reseña"}
+          </button>
+        </div>
+      </article>
+    `).join("");
+  } catch (error) {
+    console.error("Error cargando reseñas para moderación:", error);
+    mostrarEstadoResenasAdmin(error.message, "error");
+  }
+}
+
+adminUsersList.addEventListener("change", async evento => {
+  const selectorRol = evento.target.closest("[data-user-role]");
+  if (!selectorRol) return;
+  const usuarioId = Number(selectorRol.dataset.userId);
+  selectorRol.disabled = true;
+  mostrarEstadoUsuariosAdmin("Actualizando el acceso de la cuenta...");
+  try {
+    const respuesta = await fetch(`/api/admin/usuarios/${usuarioId}/rol`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rol: selectorRol.value })
+    });
+    const datos = await leerRespuestaJSON(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo actualizar el rol.");
+    await cargarUsuariosAdministrativos();
+    mostrarEstadoUsuariosAdmin("El rol se actualizó correctamente.", "success");
+  } catch (error) {
+    await cargarUsuariosAdministrativos();
+    mostrarEstadoUsuariosAdmin(error.message, "error");
+  }
+});
+
+adminReviewsList.addEventListener("click", async evento => {
+  const boton = evento.target.closest("[data-review-visibility]");
+  if (!boton) return;
+  const { bookId, userId, visible } = boton.dataset;
+  boton.disabled = true;
+  mostrarEstadoResenasAdmin("Actualizando la visibilidad de la reseña...");
+  try {
+    const respuesta = await fetch(`/api/admin/resenas/${bookId}/${userId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visible: visible !== "true" })
+    });
+    const datos = await leerRespuestaJSON(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo moderar la reseña.");
+    await cargarResenasAdministrativas();
+    mostrarEstadoResenasAdmin("La visibilidad de la reseña se actualizó.", "success");
+  } catch (error) {
+    await cargarResenasAdministrativas();
+    mostrarEstadoResenasAdmin(error.message, "error");
+  }
+});
+
 window.editarLibroAdministrativo = function(id) {
   fetch("/api/admin/catalogo")
     .then(respuesta => leerRespuestaJSON(respuesta))
@@ -631,6 +816,12 @@ window.editarLibroAdministrativo = function(id) {
       document.getElementById("adminGenre").value = libro.genero || "";
       document.getElementById("adminIntensity").value = libro.intensidad || 1;
       document.getElementById("adminYear").value = libro.anio || "";
+      document.getElementById("adminTropes").value = Array.isArray(libro.tropes)
+        ? libro.tropes.join(", ")
+        : libro.tropes || "";
+      document.getElementById("adminMood").value = libro.animo || "";
+      document.getElementById("adminEffect").value = libro.efecto || "";
+      document.getElementById("adminRhythm").value = libro.ritmo || "";
       document.getElementById("adminSynopsis").value = libro.sinopsis || "";
       document.getElementById("adminWarnings").value = libro.advertencias || "";
       document.getElementById("adminSaveButton").textContent = "Actualizar libro";
@@ -665,6 +856,11 @@ adminBookForm.addEventListener("submit", async evento => {
     genero: document.getElementById("adminGenre").value,
     intensidad: Number(document.getElementById("adminIntensity").value),
     anio: document.getElementById("adminYear").value,
+    tropes: document.getElementById("adminTropes").value
+      .split(",").map(trope => trope.trim()).filter(Boolean),
+    animo: document.getElementById("adminMood").value,
+    efecto: document.getElementById("adminEffect").value,
+    ritmo: document.getElementById("adminRhythm").value,
     sinopsis: document.getElementById("adminSynopsis").value,
     advertencias: document.getElementById("adminWarnings").value
   };
@@ -833,12 +1029,25 @@ function mostrarEstadoCuenta(mensaje, tipo = "") {
 function mostrarCuenta(usuario) {
   const autenticado = Boolean(usuario);
   cuentaAutenticada = usuario;
-  accountForms.hidden = autenticado;
-  accountSignedIn.hidden = !autenticado;
+  const mostrandoRestablecimiento = Boolean(tokenRestablecimiento);
+  accountForms.hidden = autenticado && !mostrandoRestablecimiento;
+  accountSignedIn.hidden = !autenticado || mostrandoRestablecimiento;
   const puedeAdministrar = Boolean(usuario && ["editor", "administrador"].includes(usuario.rol));
   adminNavLink.hidden = !puedeAdministrar;
   adminSection.hidden = !puedeAdministrar;
+  const puedeGestionarCuentas = Boolean(usuario && usuario.rol === "administrador");
+  adminUsersSection.hidden = !puedeGestionarCuentas;
+  adminReviewsSection.hidden = !puedeGestionarCuentas;
   if (puedeAdministrar) cargarCatalogoAdministrativo();
+  if (puedeGestionarCuentas) {
+    cargarUsuariosAdministrativos();
+    cargarResenasAdministrativas();
+  } else {
+    adminUsersList.replaceChildren();
+    mostrarEstadoUsuariosAdmin("");
+    adminReviewsList.replaceChildren();
+    mostrarEstadoResenasAdmin("");
+  }
   accountNavLink.textContent = autenticado ? "Mi cuenta" : "Entrar / Registrarse";
   accountNavLink.setAttribute(
     "aria-label",
@@ -877,8 +1086,14 @@ accountDialog.addEventListener("click", evento => {
 
 function seleccionarFormularioCuenta(modo) {
   const mostrarRegistro = modo === "registro";
-  loginForm.hidden = mostrarRegistro;
+  const mostrarSolicitudRestablecimiento = modo === "recuperar";
+  const mostrarFormularioRestablecimiento = modo === "restablecer";
+  const accountTabs = document.querySelector(".account-tabs");
+  accountTabs.hidden = mostrarSolicitudRestablecimiento || mostrarFormularioRestablecimiento;
+  loginForm.hidden = mostrarRegistro || mostrarSolicitudRestablecimiento || mostrarFormularioRestablecimiento;
   registerForm.hidden = !mostrarRegistro;
+  forgotPasswordForm.hidden = !mostrarSolicitudRestablecimiento;
+  passwordResetForm.hidden = !mostrarFormularioRestablecimiento;
   loginTab.classList.toggle("is-active", !mostrarRegistro);
   registerTab.classList.toggle("is-active", mostrarRegistro);
   loginTab.setAttribute("aria-selected", String(!mostrarRegistro));
@@ -898,6 +1113,12 @@ async function leerRespuestaCuenta(respuesta) {
 
 loginTab.addEventListener("click", () => seleccionarFormularioCuenta("inicio"));
 registerTab.addEventListener("click", () => seleccionarFormularioCuenta("registro"));
+document.getElementById("forgotPasswordButton").addEventListener("click", () => {
+  seleccionarFormularioCuenta("recuperar");
+});
+document.getElementById("backToLoginFromForgot").addEventListener("click", () => {
+  seleccionarFormularioCuenta("inicio");
+});
 document.querySelector(".account-tabs").addEventListener("keydown", evento => {
   if (evento.key === "ArrowRight" || evento.key === "ArrowLeft") {
     evento.preventDefault();
@@ -950,6 +1171,84 @@ async function enviarFormularioCuenta(evento) {
 loginForm.addEventListener("submit", enviarFormularioCuenta);
 registerForm.addEventListener("submit", enviarFormularioCuenta);
 
+forgotPasswordForm.addEventListener("submit", async evento => {
+  evento.preventDefault();
+  const boton = forgotPasswordForm.querySelector('button[type="submit"]');
+  const textoOriginal = boton.textContent;
+  boton.disabled = true;
+  boton.textContent = "Enviando...";
+  mostrarEstadoCuenta("");
+  try {
+    const respuesta = await fetch("/api/auth/forgot-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: document.getElementById("forgotPasswordEmail").value })
+    });
+    const datos = await leerRespuestaCuenta(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo enviar la solicitud.");
+    mostrarEstadoCuenta(datos.mensaje, "success");
+    forgotPasswordForm.reset();
+  } catch (error) {
+    console.error("Error solicitando la recuperación de contraseña:", error);
+    mostrarEstadoCuenta(
+      error instanceof TypeError
+        ? "No pudimos conectar con el servidor. Inténtalo de nuevo."
+        : error.message,
+      "error"
+    );
+  } finally {
+    boton.disabled = false;
+    boton.textContent = textoOriginal;
+  }
+});
+
+passwordResetForm.addEventListener("submit", async evento => {
+  evento.preventDefault();
+  const nueva = document.getElementById("newPassword").value;
+  const confirmacion = document.getElementById("confirmNewPassword").value;
+  if (nueva !== confirmacion) {
+    mostrarEstadoCuenta("Las contraseñas no coinciden.", "error");
+    return;
+  }
+
+  const boton = passwordResetForm.querySelector('button[type="submit"]');
+  const textoOriginal = boton.textContent;
+  boton.disabled = true;
+  boton.textContent = "Guardando...";
+  mostrarEstadoCuenta("");
+  try {
+    const respuesta = await fetch("/api/auth/reset-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token: document.getElementById("passwordResetToken").value,
+        password: nueva
+      })
+    });
+    const datos = await leerRespuestaCuenta(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo cambiar la contraseña.");
+
+    tokenRestablecimiento = "";
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    passwordResetForm.reset();
+    mostrarCuenta(null);
+    seleccionarFormularioCuenta("inicio");
+    mostrarEstadoCuenta(datos.mensaje, "success");
+    await cargarEstanteria();
+  } catch (error) {
+    console.error("Error cambiando la contraseña:", error);
+    mostrarEstadoCuenta(
+      error instanceof TypeError
+        ? "No pudimos conectar con el servidor. Inténtalo de nuevo."
+        : error.message,
+      "error"
+    );
+  } finally {
+    boton.disabled = false;
+    boton.textContent = textoOriginal;
+  }
+});
+
 async function cargarCuenta() {
   try {
     const respuesta = await fetch("/api/auth/me");
@@ -993,6 +1292,17 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
     boton.disabled = false;
   }
 });
+
+const parametrosRestablecimiento = window.location.hash.startsWith("#restablecer?")
+  ? new URLSearchParams(window.location.hash.slice(window.location.hash.indexOf("?") + 1))
+  : null;
+tokenRestablecimiento = parametrosRestablecimiento?.get("token") || "";
+if (tokenRestablecimiento) {
+  document.getElementById("passwordResetToken").value = tokenRestablecimiento;
+  accountDialog.showModal();
+  accountNavLink.setAttribute("aria-expanded", "true");
+  seleccionarFormularioCuenta("restablecer");
+}
 
 cargarCatalogo();
 cargarCuenta();

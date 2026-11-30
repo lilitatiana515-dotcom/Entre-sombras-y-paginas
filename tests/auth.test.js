@@ -3,6 +3,7 @@ const { mkdtemp, rm } = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
+const sqlite3 = require("sqlite3").verbose();
 const {
   createAuthStore,
   createSessionToken,
@@ -79,10 +80,47 @@ test("user roles can be stored and changed", async t => {
     await hashPassword("LecturaSegura123"),
     "editor"
   );
-  await store.setUserRole(user.id, "administrador");
+  const updated = await store.setUserRole(user.id, "administrador");
   const users = await store.listUsers();
 
+  assert.equal(updated.changes, 1);
   assert.equal(users[0].rol, "administrador");
+});
+
+test("password reset links are single-use, expire, and invalidate account sessions", async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "entre-sombras-reset-"));
+  const databasePath = path.join(directory, "reset.db");
+  const store = createAuthStore(databasePath);
+  t.after(async () => {
+    await store.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await store.initialize();
+  const originalPasswordHash = await hashPassword("LecturaSegura123");
+  const user = await store.createUser(
+    "Lectora",
+    "lectora-reset@example.com",
+    originalPasswordHash
+  );
+  const sessionTokenHash = hashSessionToken(createSessionToken());
+  await store.createSession(sessionTokenHash, user.id, Date.now() + 60_000);
+
+  const replacedTokenHash = hashSessionToken(createSessionToken());
+  const expiredTokenHash = hashSessionToken(createSessionToken());
+  const validTokenHash = hashSessionToken(createSessionToken());
+  await store.createPasswordReset(user.id, replacedTokenHash, Date.now() + 60_000);
+  await store.createPasswordReset(user.id, expiredTokenHash, Date.now() - 1);
+  assert.equal(await store.consumePasswordReset(replacedTokenHash, "unused"), false);
+  assert.equal(await store.consumePasswordReset(expiredTokenHash, "unused"), false);
+  assert.equal(await verifyPassword("LecturaSegura123", (await store.findUserByEmail(user.email)).password_hash), true);
+
+  await store.createPasswordReset(user.id, validTokenHash, Date.now() + 60_000);
+  const newPasswordHash = await hashPassword("OtraLecturaSegura456");
+  assert.equal(await store.consumePasswordReset(validTokenHash, newPasswordHash), true);
+  assert.equal(await store.consumePasswordReset(validTokenHash, newPasswordHash), false);
+  assert.equal(await verifyPassword("OtraLecturaSegura456", (await store.findUserByEmail(user.email)).password_hash), true);
+  assert.equal(await store.findSessionUser(sessionTokenHash), null);
 });
 
 test("shelf entries persist by user and book state", async t => {
@@ -136,12 +174,13 @@ test("book reviews persist one rating per user and can be moderated", async t =>
     await hashPassword("LecturaSegura123")
   );
 
-  await store.saveReview(user.id, 3, 5, "Una lectura intensa y envolvente.");
-  await store.saveReview(user.id, 3, 4, "Una lectura interesante.");
+  await store.saveReview(user.id, 3, 5, "Una lectura intensa y envolvente.", "Tensión");
+  await store.saveReview(user.id, 3, 4, "Una lectura interesante.", "Curiosidad");
 
   const ownReview = await store.getUserReview(user.id, 3);
   assert.equal(ownReview.puntuacion, 4);
   assert.equal(ownReview.comentario, "Una lectura interesante.");
+  assert.equal(ownReview.impacto_emocional, "Curiosidad");
 
   const rating = await store.getBookRating(3);
   assert.equal(rating.promedio, 4);
@@ -149,4 +188,100 @@ test("book reviews persist one rating per user and can be moderated", async t =>
 
   await store.setReviewVisibility(3, user.id, 0);
   assert.equal((await store.getBookRating(3)).cantidad, 0);
+  const [moderatedReview] = await store.listReviewsForModeration();
+  assert.equal(moderatedReview.visible, 0);
+  assert.equal(moderatedReview.impacto_emocional, "Curiosidad");
+});
+
+test("existing review databases gain the emotional impact field without losing reviews", async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "entre-sombras-review-migration-"));
+  const databasePath = path.join(directory, "legacy-review.db");
+  const legacyDatabase = new sqlite3.Database(databasePath);
+  await new Promise((resolve, reject) => {
+    legacyDatabase.exec(`
+      CREATE TABLE usuarios (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nombre TEXT NOT NULL,
+        email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        password_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      INSERT INTO usuarios (nombre, email, password_hash)
+      VALUES ('Lectora existente', 'lectora-migration@example.com', 'legacy-hash');
+      CREATE TABLE resenas (
+        usuario_id INTEGER NOT NULL,
+        libro_id INTEGER NOT NULL,
+        puntuacion INTEGER NOT NULL,
+        comentario TEXT NOT NULL,
+        visible INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (usuario_id, libro_id)
+      );
+      INSERT INTO resenas (usuario_id, libro_id, puntuacion, comentario)
+      VALUES (1, 2, 4, 'Una reseña anterior a la migración.');
+    `, error => error ? reject(error) : resolve());
+  });
+  await new Promise((resolve, reject) => {
+    legacyDatabase.close(error => error ? reject(error) : resolve());
+  });
+
+  const store = createAuthStore(databasePath);
+  t.after(async () => {
+    await store.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await store.initialize();
+  const oldReview = await store.getUserReview(1, 2);
+  assert.equal(oldReview.comentario, "Una reseña anterior a la migración.");
+  assert.equal(oldReview.impacto_emocional, "");
+  await store.saveReview(1, 2, 4, "Una reseña actualizada.", "Esperanza");
+
+  assert.equal((await store.getUserReview(1, 2)).impacto_emocional, "Esperanza");
+});
+
+test("catalog seeding preserves full book records and admin CRUD persists in SQLite", async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "entre-sombras-catalog-"));
+  const databasePath = path.join(directory, "catalog.db");
+  const store = createAuthStore(databasePath);
+  t.after(async () => {
+    await store.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const seed = [{
+    id: 8,
+    titulo: "El archivo secreto",
+    autor: "A. Escritora",
+    genero: "Dark Academia",
+    intensidad: 4,
+    tropes: ["Sociedad secreta"],
+    animo: "Nostálgico",
+    efecto: "Intriga",
+    sinopsis: "Una sinopsis.",
+    advertencias: "Violencia."
+  }];
+  await store.initialize(seed);
+  assert.deepEqual(await store.getCatalog(), seed);
+
+  const created = await store.createCatalogBook({
+    titulo: "La biblioteca nocturna",
+    autor: "B. Autora",
+    genero: "Fantasía",
+    intensidad: 3,
+    tropes: ["Magia"]
+  });
+  assert.equal(created.id, 9);
+
+  const updated = await store.updateCatalogBook(9, { intensidad: 5, efecto: "Asombro" });
+  assert.equal(updated.intensidad, 5);
+  assert.equal(updated.efecto, "Asombro");
+
+  await store.initialize([{ id: 1, titulo: "No reemplazar", autor: "N", genero: "G", intensidad: 1 }]);
+  assert.equal((await store.getCatalog()).length, 2);
+
+  const deletion = await store.deleteCatalogBook(9);
+  assert.equal(deletion.changes, 1);
+  assert.equal((await store.getCatalog()).length, 1);
 });

@@ -10,7 +10,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "Un grupo de amigos enmascarados busca venganza por una broma que salió mal, arrastrando a la hermana menor de uno de ellos a un juego peligroso de seducción. La presión del grupo y las heridas del pasado complican cada acercamiento, mientras ella intenta descubrir si puede confiar en alguien que participa en su caída.",
-    "advertencias": "Acoso y acecho; violencia; coerción sexual y escenas sexuales explícitas; consumo de alcohol."
+    "advertencias": "Acoso y acecho; violencia; coerción sexual y escenas sexuales explícitas; consumo de alcohol.",
+    "anio": 2015
   },
   {
     "id": 2,
@@ -23,7 +24,8 @@
     "intensidad": 5,
     "ritmo": "Ágil",
     "sinopsis": "Un estudiante sociópata y brillante se obsesiona con una chica inocente en la universidad, convirtiendo su vida en un juego de control y oscuridad. Entre la fascinación y el miedo, ella intenta poner límites mientras él convierte cada encuentro en una prueba de poder.",
-    "advertencias": "Obsesión y acoso; violencia; coerción sexual y contenido sexual explícito; manipulación."
+    "advertencias": "Obsesión y acoso; violencia; coerción sexual y contenido sexual explícito; manipulación.",
+    "anio": 2022
   },
   {
     "id": 3,
@@ -36,7 +38,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "La hija de un jefe de la mafia es obligada a casarse con el ejecutor más peligroso y frío de una familia rival, desatando una tensión incontrolable. En un entorno donde las alianzas familiares dictan las reglas, el matrimonio pone a prueba la desconfianza de ambos y su capacidad de elegir por sí mismos.",
-    "advertencias": "Violencia mafiosa; matrimonio arreglado y relación de poder desigual; contenido sexual explícito; consumo de alcohol."
+    "advertencias": "Violencia mafiosa; matrimonio arreglado y relación de poder desigual; contenido sexual explícito; consumo de alcohol.",
+    "anio": 2018
   },
   {
     "id": 4,
@@ -49,7 +52,8 @@
     "intensidad": 5,
     "ritmo": "Medio",
     "sinopsis": "Una escritora de éxito es acechada por un hacker peligroso que la observa desde las sombras, descubriendo secretos oscuros de su propia familia. Mientras intenta entender quién la vigila y por qué, reconstruye una historia familiar que amenaza con alterar su presente.",
-    "advertencias": "Acecho; secuestro y trata de personas; violencia y asesinato; violencia sexual; contenido sexual explícito."
+    "advertencias": "Acecho; secuestro y trata de personas; violencia y asesinato; violencia sexual; contenido sexual explícito.",
+    "anio": 2021
   },
   {
     "id": 5,
@@ -62,7 +66,8 @@
     "intensidad": 5,
     "ritmo": "Ágil",
     "sinopsis": "En una sociedad secreta universitaria, las reglas están hechas para romperse y el castigo se mezcla con una atracción prohibida y dominante. El prestigio y la pertenencia tienen un costo, y cada decisión acerca a los protagonistas a descubrir hasta dónde llega el poder de la orden.",
-    "advertencias": "Violencia; abuso de poder; coerción sexual; escenas sexuales explícitas; sociedades secretas."
+    "advertencias": "Violencia; abuso de poder; coerción sexual; escenas sexuales explícitas; sociedades secretas.",
+    "anio": 2021
   },
   {
     "id": 6,
@@ -75,7 +80,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Una doctoranda en biología acepta un noviazgo falso con un profesor joven e intimidante para convencer a sus amigos de que su vida amorosa va bien. El plan parece sencillo hasta que la convivencia y el trabajo compartido vuelven más difícil separar la actuación de lo que sienten.",
-    "advertencias": "Duelo y muerte de un familiar; presión laboral y sexismo en el ámbito académico; contenido sexual."
+    "advertencias": "Duelo y muerte de un familiar; presión laboral y sexismo en el ámbito académico; contenido sexual.",
+    "anio": 2021
   },
   {
     "id": 7,
@@ -88,7 +94,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Un millonario frío y distante debe cuidar de la hermana de su mejor amigo, el único punto débil que podría destruir su control. La cercanía los obliga a convivir con sus propias barreras, mientras salen a la luz las razones de su carácter reservado y las consecuencias de confiar.",
-    "advertencias": "Duelo; violencia y secuestro; trauma; escenas sexuales explícitas."
+    "advertencias": "Duelo; violencia y secuestro; trauma; escenas sexuales explícitas.",
+    "anio": 2021
   },
   {
     "id": 8,
@@ -101,7 +108,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Valeria es una escritora en crisis creativa y sentimental que, junto a sus tres alocadas amigas, navega por el caos del amor y el desamor en Madrid. Entre conversaciones, decisiones impulsivas y cambios de rumbo, el grupo se convierte en su apoyo para replantearse la vida que desea.",
-    "advertencias": "Conflictos de pareja, infidelidad y ansiedad; lenguaje adulto y contenido sexual."
+    "advertencias": "Conflictos de pareja, infidelidad y ansiedad; lenguaje adulto y contenido sexual.",
+    "anio": 2013
   },
   {
     "id": 9,
@@ -114,7 +122,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Una auxiliar de vuelo que trabaja para un equipo profesional de hockey debe compartir largos trayectos con su estrella, un jugador arrogante acostumbrado a tenerlo todo. Los roces iniciales dan paso a una relación que desafía sus prejuicios y las reglas de su trabajo; ambos tendrán que decidir cuánto arriesgan fuera de la pista.",
-    "advertencias": "Contenido sexual explícito; lenguaje adulto; ansiedad y conflicto familiar."
+    "advertencias": "Contenido sexual explícito; lenguaje adulto; ansiedad y conflicto familiar.",
+    "anio": 2022
   },
   {
     "id": 10,
@@ -127,7 +136,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "El hijo de la presidenta de Estados Unidos y un príncipe británico pasan de odiarse públicamente a mantener un romance secreto que sacude la política internacional. Una disputa pública los obliga a fingir cordialidad y, al conocerse lejos de las cámaras, la rivalidad se transforma en una relación que puede afectar a sus familias y a sus países.",
-    "advertencias": "Homofobia y exposición pública; presión mediática y política; lenguaje y contenido sexual."
+    "advertencias": "Homofobia y exposición pública; presión mediática y política; lenguaje y contenido sexual.",
+    "anio": 2019
   },
   {
     "id": 11,
@@ -140,7 +150,8 @@
     "intensidad": 3,
     "ritmo": "Medio",
     "sinopsis": "Tras cazar un lobo en el bosque, una joven humana es llevada a una tierra mágica y peligrosa gobernada por los inmortales Fae. Allí descubre que las antiguas tensiones entre humanos y criaturas mágicas amenazan con desbordarse, mientras su vínculo con uno de sus captores cambia la forma en que entiende ese mundo.",
-    "advertencias": "Violencia, cautiverio y guerra; trauma y duelo; abuso de poder; contenido sexual."
+    "advertencias": "Violencia, cautiverio y guerra; trauma y duelo; abuso de poder; contenido sexual.",
+    "anio": 2015
   },
   {
     "id": 12,
@@ -153,7 +164,8 @@
     "intensidad": 4,
     "ritmo": "Muy ágil",
     "sinopsis": "En una brutal academia militar para jinetes de dragones, Violet Sorrengail debe sobrevivir a pruebas letales y a rivales dispuestos a aprovechar cualquier debilidad. Mientras aprende a vincularse con dragones y a confiar en sus propias decisiones, descubre que la amenaza para su futuro no procede solo de los desafíos de la academia.",
-    "advertencias": "Violencia gráfica, heridas y muerte; guerra; duelo; contenido sexual."
+    "advertencias": "Violencia gráfica, heridas y muerte; guerra; duelo; contenido sexual.",
+    "anio": 2023
   },
   {
     "id": 13,
@@ -166,7 +178,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Seis proscritos y criminales marginados deben unirse para llevar a cabo un atraco imposible en una fortaleza inexpugnable. Cada integrante aporta una habilidad distinta, pero la falta de confianza y los riesgos de la misión pueden deshacer el equipo antes de que alcance su objetivo.",
-    "advertencias": "Violencia y asesinatos; adicción y consumo de drogas; abuso infantil; trauma y muerte."
+    "advertencias": "Violencia y asesinatos; adicción y consumo de drogas; abuso infantil; trauma y muerte.",
+    "anio": 2015
   },
   {
     "id": 14,
@@ -179,7 +192,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Una joven bruja emprende una búsqueda de venganza tras el brutal asesinato de su hermana gemela y se alía con uno de los príncipes del infierno. La investigación la conduce a pactos peligrosos y a una red de secretos, donde cada respuesta puede acercarla a la verdad o ponerla bajo el control de fuerzas oscuras.",
-    "advertencias": "Asesinato y duelo; violencia fantástica y amenazas demoníacas; contenido sexual."
+    "advertencias": "Asesinato y duelo; violencia fantástica y amenazas demoníacas; contenido sexual.",
+    "anio": 2019
   },
   {
     "id": 15,
@@ -192,7 +206,8 @@
     "intensidad": 2,
     "ritmo": "Medio",
     "sinopsis": "Un viajero capaz de cruzar entre diferentes versiones de Londres se cruza con una audaz ladrona en una aventura que amenaza todos los mundos. Cuando un objeto de poder cambia de manos, ambos deben colaborar para contener una magia que podría romper el frágil equilibrio entre las ciudades.",
-    "advertencias": "Violencia, heridas y muerte; abuso de poder y temas de tiranía."
+    "advertencias": "Violencia, heridas y muerte; abuso de poder y temas de tiranía.",
+    "anio": 2015
   },
   {
     "id": 16,
@@ -205,7 +220,8 @@
     "intensidad": 1,
     "ritmo": "Muy ágil",
     "sinopsis": "Una joven sin recursos hereda la fabulosa fortuna de un millonario excéntrico con la condición de resolver un complejo laberinto de acertijos y enigmas. Para entender por qué fue elegida, tendrá que convivir con la familia que esperaba recibir la herencia y descifrar las intenciones ocultas detrás de cada prueba.",
-    "advertencias": "Muerte y duelo; conflictos familiares; amenazas y violencia."
+    "advertencias": "Muerte y duelo; conflictos familiares; amenazas y violencia.",
+    "anio": 2020
   },
   {
     "id": 17,
@@ -218,7 +234,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Una pintora famosa le dispara a su esposo cinco veces en la cara y nunca vuelve a hablar, convirtiendo su mutismo en una obsesión para su terapeuta. Decidido a descubrir qué ocurrió, él examina su pasado y sus obras, pero cada pista abre nuevas dudas sobre la versión de los hechos.",
-    "advertencias": "Asesinato y violencia doméstica; salud mental; abuso y consumo problemático de sustancias."
+    "advertencias": "Asesinato y violencia doméstica; salud mental; abuso y consumo problemático de sustancias.",
+    "anio": 2019
   },
   {
     "id": 18,
@@ -231,7 +248,8 @@
     "intensidad": 2,
     "ritmo": "Muy ágil",
     "sinopsis": "Pippa Fitz-Amobi decide investigar para un proyecto escolar el caso de Andie Bell, cuya muerte se atribuyó a Sal Singh, y empieza a sospechar que la explicación oficial no es cierta. Al volver sobre testimonios y pistas de su pueblo, descubre que alguien todavía intenta ocultar lo ocurrido.",
-    "advertencias": "Asesinato, suicidio referido y duelo; consumo de drogas; amenazas y violencia."
+    "advertencias": "Asesinato, suicidio referido y duelo; consumo de drogas; amenazas y violencia.",
+    "anio": 2019
   },
   {
     "id": 19,
@@ -244,7 +262,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "Dos asesinos en serie que cazan a otros monstruos se cruzan en un sádico y divertido juego de gato y ratón que termina en romance. Su competencia los lleva a recorrer distintos lugares y a compartir una complicidad inesperada, aunque ambos saben que acercarse significa exponer sus secretos.",
-    "advertencias": "Asesinatos seriales y violencia gráfica; sangre; contenido sexual explícito; humor negro y duelo."
+    "advertencias": "Asesinatos seriales y violencia gráfica; sangre; contenido sexual explícito; humor negro y duelo.",
+    "anio": 2023
   },
   {
     "id": 20,
@@ -257,7 +276,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Una boda de lujo reúne a varios invitados en una isla remota frente a la costa irlandesa. Cuando el mal tiempo los deja aislados y aparece un cadáver, la celebración se transforma en una investigación: cada persona oculta secretos y cualquiera podría tener un motivo para mentir.",
-    "advertencias": "Asesinato; violencia y acoso; abuso sexual referido; alcohol; duelo y secretos familiares."
+    "advertencias": "Asesinato; violencia y acoso; abuso sexual referido; alcohol; duelo y secretos familiares.",
+    "anio": 2020
   },
   {
     "id": 21,
@@ -270,7 +290,8 @@
     "intensidad": 3,
     "ritmo": "Pausado",
     "sinopsis": "Un grupo de estudiantes excéntricos de una universidad en Nueva Inglaterra, obsesionados con la antigua Grecia, comete un crimen imperdonable. A través del relato de uno de sus integrantes, la fascinación por la belleza y el conocimiento convive con la culpa y las consecuencias de mantener el secreto.",
-    "advertencias": "Asesinato; consumo problemático de alcohol y drogas; manipulación; duelo y salud mental."
+    "advertencias": "Asesinato; consumo problemático de alcohol y drogas; manipulación; duelo y salud mental.",
+    "anio": 1992
   },
   {
     "id": 22,
@@ -283,7 +304,8 @@
     "intensidad": 3,
     "ritmo": "Medio",
     "sinopsis": "Estudiantes de artes escénicas especializados en Shakespeare llevan sus papeles dramáticos de rivalidad y tragedia demasiado lejos en la vida real. Años después, uno de ellos reconstruye los hechos que terminaron con la muerte de un compañero, intentando separar la actuación de las decisiones que tomaron fuera del escenario.",
-    "advertencias": "Muerte violenta y asesinato; consumo de alcohol y drogas; manipulación, duelo y culpa."
+    "advertencias": "Muerte violenta y asesinato; consumo de alcohol y drogas; manipulación, duelo y culpa.",
+    "anio": 2017
   },
   {
     "id": 23,
@@ -296,7 +318,8 @@
     "intensidad": 3,
     "ritmo": "Pausado",
     "sinopsis": "En una Oxford imperialista, la magia funciona a través de la traducción de lenguas en barras de plata, cuestionando el poder y el colonialismo. Robin Swift y sus compañeros descubren que su formación los sitúa dentro de un sistema desigual, y deben decidir qué hacer cuando el conocimiento que dominan también sostiene esa estructura.",
-    "advertencias": "Racismo y colonialismo; esclavitud y violencia; muerte y suicidio; discriminación."
+    "advertencias": "Racismo y colonialismo; esclavitud y violencia; muerte y suicidio; discriminación.",
+    "anio": 2022
   },
   {
     "id": 24,
@@ -309,7 +332,8 @@
     "intensidad": 3,
     "ritmo": "Medio",
     "sinopsis": "Seis jóvenes magos talentosos son invitados a competir por un codiciado puesto en una sociedad secreta llena de conocimiento prohibido. Durante el año de selección comparten recursos y secretos, pero la ambición y las alianzas cambiantes convierten cada desafío en una prueba de confianza.",
-    "advertencias": "Violencia, muerte y manipulación; consumo de sustancias; contenido sexual."
+    "advertencias": "Violencia, muerte y manipulación; consumo de sustancias; contenido sexual.",
+    "anio": 2020
   },
   {
     "id": 25,
@@ -322,7 +346,8 @@
     "intensidad": 4,
     "ritmo": "Medio",
     "sinopsis": "Una joven con problemas de visiones es becada en Yale para vigilar las sociedades secretas que practican magia oscura y nigromancia. Cuando una estudiante aparece muerta, Alex Stern investiga un caso que enlaza a los grupos ocultistas con la violencia del campus y con su propio pasado.",
-    "advertencias": "Violencia sexual y acoso; asesinatos; consumo de drogas; trauma, muerte y rituales ocultistas."
+    "advertencias": "Violencia sexual y acoso; asesinatos; consumo de drogas; trauma, muerte y rituales ocultistas.",
+    "anio": 2019
   },
   {
     "id": 26,
@@ -335,7 +360,8 @@
     "intensidad": 5,
     "ritmo": "Ágil",
     "sinopsis": "Tras perder a su familia, Tiernan es enviada a vivir con unos parientes en una cabaña aislada entre las montañas nevadas. La distancia del mundo exterior y las relaciones complejas que se forman en la casa la obligan a enfrentarse a su duelo, sus límites y una nueva dependencia.",
-    "advertencias": "Duelo y pérdida familiar; relaciones sexuales tabú en contexto familiar; diferencia de edad y poder; aislamiento y contenido sexual explícito."
+    "advertencias": "Duelo y pérdida familiar; relaciones sexuales tabú en contexto familiar; diferencia de edad y poder; aislamiento y contenido sexual explícito.",
+    "anio": 2020
   },
   {
     "id": 27,
@@ -348,7 +374,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "Dos amigos que se escribían cartas desde la infancia se conocen en la preparatoria sin saber quién es quién, desatando un torbellino de emociones. Al descubrir que la persona de sus cartas no coincide con la imagen que se habían formado, deben confrontar sus prejuicios y la distancia entre sus identidades públicas y privadas.",
-    "advertencias": "Acoso escolar; humillación y violencia; consumo de alcohol y drogas; contenido sexual explícito."
+    "advertencias": "Acoso escolar; humillación y violencia; consumo de alcohol y drogas; contenido sexual explícito.",
+    "anio": 2016
   },
   {
     "id": 28,
@@ -361,7 +388,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "Una chica becada se cruza con el líder cruel y sádico de la élite escolar, quien la convierte en su objetivo principal. En un entorno donde la reputación y el poder deciden quién pertenece, ella se resiste a ser controlada y busca proteger los secretos que podrían cambiar el equilibrio del colegio.",
-    "advertencias": "Acoso escolar y abuso de poder; violencia; coerción sexual; contenido sexual explícito."
+    "advertencias": "Acoso escolar y abuso de poder; violencia; coerción sexual; contenido sexual explícito.",
+    "anio": 2019
   },
   {
     "id": 29,
@@ -374,7 +402,8 @@
     "intensidad": 5,
     "ritmo": "Ágil",
     "sinopsis": "Un despiadado asesino de la mafia rusa se ve atrapado por una mujer que desafía su mundo de sangre y control. La relación los enfrenta a lealtades peligrosas y a una identidad que no pueden revelar con facilidad, mientras cada acercamiento amenaza con ponerlos en manos de sus enemigos.",
-    "advertencias": "Violencia mafiosa y asesinatos; cautiverio y coerción; contenido sexual explícito."
+    "advertencias": "Violencia mafiosa y asesinatos; cautiverio y coerción; contenido sexual explícito.",
+    "anio": 2021
   },
   {
     "id": 30,
@@ -387,7 +416,8 @@
     "intensidad": 4,
     "ritmo": "Medio",
     "sinopsis": "Un agente del FBI frío y calculador queda obsesionado con una mujer vinculada a una familia de la mafia, aunque su trabajo exige mantener distancia. Los encuentros a lo largo de los años tensan sus límites profesionales y personales, hasta que la atracción amenaza con comprometer a ambos.",
-    "advertencias": "Acoso y obsesión; control coercitivo; violencia mafiosa; contenido sexual explícito."
+    "advertencias": "Acoso y obsesión; control coercitivo; violencia mafiosa; contenido sexual explícito.",
+    "anio": 2019
   },
   {
     "id": 31,
@@ -400,7 +430,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "Una mujer testaruda termina cautiva de un temible capo de la mafia, cuya presencia se convierte en una peligrosa debilidad. En medio del encierro, las negociaciones y los secretos familiares, ambos deben decidir si la confianza puede existir cuando cada uno tiene algo que perder.",
-    "advertencias": "Secuestro y cautiverio; coerción y violencia; mafia; contenido sexual explícito."
+    "advertencias": "Secuestro y cautiverio; coerción y violencia; mafia; contenido sexual explícito.",
+    "anio": 2020
   },
   {
     "id": 32,
@@ -413,7 +444,8 @@
     "intensidad": 5,
     "ritmo": "Medio",
     "sinopsis": "En la continuación de la historia de acecho y rescate, los protagonistas deben enfrentarse a una red criminal y a las secuelas de lo vivido. Mientras uno lucha por sobrevivir y el otro intenta encontrarla, la venganza y la necesidad de sanar chocan con decisiones difíciles.",
-    "advertencias": "Trata y secuestro; violencia sexual extrema; tortura; violencia gráfica; trauma y contenido sexual explícito."
+    "advertencias": "Trata y secuestro; violencia sexual extrema; tortura; violencia gráfica; trauma y contenido sexual explícito.",
+    "anio": 2021
   },
   {
     "id": 33,
@@ -426,7 +458,8 @@
     "intensidad": 5,
     "ritmo": "Ágil",
     "sinopsis": "Una mujer huye hacia un pueblo costero aislado, donde choca con un hombre enigmático que guarda secretos tan oscuros como el mar. Una tormenta y un faro apartado los mantienen cerca mientras sus versiones del pasado empiezan a contradecirse, mezclando el peligro con una atracción incómoda.",
-    "advertencias": "Violencia y coerción; contenido sexual explícito; aislamiento; peligro marítimo y trauma."
+    "advertencias": "Violencia y coerción; contenido sexual explícito; aislamiento; peligro marítimo y trauma.",
+    "anio": 2022
   },
   {
     "id": 34,
@@ -439,7 +472,8 @@
     "intensidad": 5,
     "ritmo": "Ágil",
     "sinopsis": "En una nueva entrega del universo de las sociedades secretas universitarias, la lealtad y el deseo se pagan caro. Un miembro de la orden debe afrontar las reglas de su círculo y las consecuencias de una relación que amenaza con sacar a la luz asuntos que preferiría mantener enterrados.",
-    "advertencias": "Violencia; coerción y abuso sexual; contenido sexual explícito; sociedades secretas y trauma."
+    "advertencias": "Violencia; coerción y abuso sexual; contenido sexual explícito; sociedades secretas y trauma.",
+    "anio": 2022
   },
   {
     "id": 35,
@@ -452,7 +486,8 @@
     "intensidad": 5,
     "ritmo": "Muy ágil",
     "sinopsis": "Una mujer es vendida a cuatro criminales peligrosos y termina convirtiéndose en la reina de su propio infierno. En lugar de aceptar el papel que otros le asignan, aprende a negociar con cada uno y a usar su determinación para cambiar las reglas de la casa.",
-    "advertencias": "Secuestro y violencia extrema; tortura; coerción sexual y contenido sexual explícito; consumo de sustancias."
+    "advertencias": "Secuestro y violencia extrema; tortura; coerción sexual y contenido sexual explícito; consumo de sustancias.",
+    "anio": 2020
   },
   {
     "id": 36,
@@ -465,7 +500,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "La hija de un capo de la mafia debe lidiar con un hombre inflexible y peligroso en un mundo donde la debilidad se paga con sangre. Sus posiciones enfrentadas hacen que cualquier acuerdo sea frágil, y la presión de las familias convierte la lealtad y el deseo en riesgos constantes.",
-    "advertencias": "Secuestro y matrimonio forzado; violencia mafiosa; abuso de poder; contenido sexual explícito."
+    "advertencias": "Secuestro y matrimonio forzado; violencia mafiosa; abuso de poder; contenido sexual explícito.",
+    "anio": 2019
   },
   {
     "id": 37,
@@ -478,7 +514,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "Un matrimonio concertado entre dos familias de la mafia busca sellar la paz, enfrentando la fría realidad del deber con la posibilidad del afecto. Mientras se conocen bajo reglas estrictas y expectativas ajenas, ambos deben decidir cuánto espacio pueden ganar para construir una relación propia.",
-    "advertencias": "Matrimonio arreglado; violencia mafiosa; desequilibrio de poder; contenido sexual explícito."
+    "advertencias": "Matrimonio arreglado; violencia mafiosa; desequilibrio de poder; contenido sexual explícito.",
+    "anio": 2014
   },
   {
     "id": 38,
@@ -491,7 +528,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "En una versión oscura y moderna de Peter Pan, el capitán James Hook busca vengarse de su enemigo acercándose a su hija, Wendy. El plan empieza como una estrategia calculada, pero la atracción y los secretos complican sus intenciones y ponen en riesgo a quienes los rodean.",
-    "advertencias": "Violencia y venganza; obsesión; coerción; contenido sexual explícito."
+    "advertencias": "Violencia y venganza; obsesión; coerción; contenido sexual explícito.",
+    "anio": 2021
   },
   {
     "id": 39,
@@ -504,7 +542,8 @@
     "intensidad": 4,
     "ritmo": "Medio",
     "sinopsis": "Inspirado en El Rey León, un hombre ambicioso y sediento de poder se enreda con la mujer que juró destruir. En una corte marcada por la sucesión y las alianzas, ambos se acercan mientras intentan proteger sus objetivos y descubrir si pueden confiar el uno en el otro.",
-    "advertencias": "Violencia y asesinato; abuso de poder y control; contenido sexual explícito."
+    "advertencias": "Violencia y asesinato; abuso de poder y control; contenido sexual explícito.",
+    "anio": 2022
   },
   {
     "id": 40,
@@ -517,7 +556,8 @@
     "intensidad": 4,
     "ritmo": "Muy ágil",
     "sinopsis": "Los herederos de las dos familias mafiosas más poderosas de Chicago se casan por obligación, formando una alianza letal e imparable. La pareja debe aprender a coordinar sus ambiciones y sostener una imagen de unidad, aun cuando sus métodos y temperamentos amenazan con convertir el acuerdo en una guerra.",
-    "advertencias": "Violencia gráfica y asesinatos; crimen organizado; contenido sexual explícito; lenguaje fuerte."
+    "advertencias": "Violencia gráfica y asesinatos; crimen organizado; contenido sexual explícito; lenguaje fuerte.",
+    "anio": 2014
   },
   {
     "id": 41,
@@ -530,7 +570,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Un guardaespaldas serio y protector debe custodiar a una princesa rebelde y de espíritu libre que pone a prueba todas sus reglas. La convivencia y el deber de mantenerla a salvo acercan a dos personas de mundos distintos, pero su posición pública convierte cualquier romance en una decisión con consecuencias.",
-    "advertencias": "Relación con desequilibrio de poder; amenazas y violencia; presión pública; contenido sexual explícito."
+    "advertencias": "Relación con desequilibrio de poder; amenazas y violencia; presión pública; contenido sexual explícito.",
+    "anio": 2021
   },
   {
     "id": 42,
@@ -543,7 +584,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Dos personas que se detestan profundamente terminan cruzando la línea del odio al deseo en un ambiente universitario. La competencia, las provocaciones y las expectativas de quienes los rodean hacen que la tensión crezca, hasta obligarlos a preguntarse qué hay detrás de su rivalidad.",
-    "advertencias": "Acoso sexual y agresión sexual; trauma; violencia; contenido sexual explícito."
+    "advertencias": "Acoso sexual y agresión sexual; trauma; violencia; contenido sexual explícito.",
+    "anio": 2022
   },
   {
     "id": 43,
@@ -556,7 +598,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Un empresario implacable se ve obligado a comprometerse con una mujer de la alta sociedad que guarda secretos inesperados. Lo que comienza como un acuerdo impuesto por intereses familiares se vuelve una negociación entre dos personas orgullosas que intentan conservar el control sobre su futuro.",
-    "advertencias": "Compromiso forzado y chantaje; desigualdad de poder; conflictos familiares; contenido sexual explícito."
+    "advertencias": "Compromiso forzado y chantaje; desigualdad de poder; conflictos familiares; contenido sexual explícito.",
+    "anio": 2022
   },
   {
     "id": 44,
@@ -569,7 +612,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Una neurocientífica se ve obligada a trabajar en un proyecto conjunto con su mayor archirrival académico en la NASA. Entre experimentos, plazos exigentes y viejas diferencias, ambos deben aprender a colaborar y revisar las ideas que tenían el uno del otro.",
-    "advertencias": "Sexismo y acoso laboral; duelo y ansiedad; contenido sexual explícito."
+    "advertencias": "Sexismo y acoso laboral; duelo y ansiedad; contenido sexual explícito.",
+    "anio": 2022
   },
   {
     "id": 45,
@@ -582,7 +626,8 @@
     "intensidad": 1,
     "ritmo": "Muy ágil",
     "sinopsis": "Dos prodigios del ajedrez compiten ferozmente en los tableros sin saber que fuera de ellos comparten una conexión profunda. La rivalidad que los impulsa a mejorar también les exige afrontar sus inseguridades, mientras descubren que una partida no siempre termina al abandonar el tablero.",
-    "advertencias": "Duelo por un familiar; dificultades económicas y rivalidad; lenguaje adolescente y contenido romántico."
+    "advertencias": "Duelo por un familiar; dificultades económicas y rivalidad; lenguaje adolescente y contenido romántico.",
+    "anio": 2023
   },
   {
     "id": 46,
@@ -595,7 +640,8 @@
     "intensidad": 2,
     "ritmo": "Medio",
     "sinopsis": "Maggie se refugia en una casa de una isla para alejarse de su pasado y proteger la calma que ha construido. La llegada de un huésped misterioso altera su rutina y la obliga a decidir si está dispuesta a abrir de nuevo su vida a otra persona.",
-    "advertencias": "Duelo, trauma y recuperación emocional; relaciones abusivas referidas; contenido sexual."
+    "advertencias": "Duelo, trauma y recuperación emocional; relaciones abusivas referidas; contenido sexual.",
+    "anio": 2016
   },
   {
     "id": 47,
@@ -608,7 +654,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Margot parece tenerlo todo, pero se siente vacía; David, en cambio, atraviesa una etapa en la que cree haberlo perdido todo. Al conocerse, pactan ayudarse a recuperar sus vidas y descubren que el cambio puede empezar al cuestionar las expectativas que otros han puesto sobre ellos.",
-    "advertencias": "Ansiedad y malestar emocional; conflicto de pareja e infidelidad; contenido sexual."
+    "advertencias": "Ansiedad y malestar emocional; conflicto de pareja e infidelidad; contenido sexual.",
+    "anio": 2020
   },
   {
     "id": 48,
@@ -621,7 +668,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Un jugador estrella de baloncesto y la prima de su compañero de equipo se convierten en compañeros de piso temporales con reglas estrictas. La convivencia pone a prueba sus límites y rutinas, y la cercanía va transformando un arreglo práctico en una relación que ninguno había planeado.",
-    "advertencias": "Duelo y ansiedad; conflictos familiares; contenido sexual explícito y lenguaje adulto."
+    "advertencias": "Duelo y ansiedad; conflictos familiares; contenido sexual explícito y lenguaje adulto.",
+    "anio": ""
   },
   {
     "id": 49,
@@ -634,7 +682,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Una noche en París cambia el destino de dos personas que conectan profundamente antes de separarse y reencontrarse años después. Las cartas y los recuerdos mantienen vivo el vínculo mientras cada uno sigue su camino, y el paso del tiempo les plantea qué significa volver a elegirse.",
-    "advertencias": "Ansiedad, distancia y duelo; consumo de alcohol; contenido sexual."
+    "advertencias": "Ansiedad, distancia y duelo; consumo de alcohol; contenido sexual.",
+    "anio": 2020
   },
   {
     "id": 50,
@@ -647,7 +696,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Lea pierde la luz tras una tragedia y queda al cuidado de Axel, el mejor amigo de su hermano, un pintor marcado por sus propios fantasmas. El arte y la convivencia los ayudan a afrontar el duelo, pero la cercanía también les exige reconocer sentimientos que complican su relación.",
-    "advertencias": "Duelo y depresión; trauma y dependencia emocional; contenido sexual."
+    "advertencias": "Duelo y depresión; trauma y dependencia emocional; contenido sexual.",
+    "anio": 2019
   },
   {
     "id": 51,
@@ -660,7 +710,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Una escritora de novela romántica y un autor de literatura seria hacen una apuesta veraniega para intercambiar géneros literarios. Mientras investigan y escriben, se enfrentan a sus bloqueos creativos y a las ideas preconcebidas sobre el trabajo del otro, en un verano que cambia sus planes.",
-    "advertencias": "Duelo y depresión; bloqueo creativo y soledad; consumo de alcohol; contenido sexual."
+    "advertencias": "Duelo y depresión; bloqueo creativo y soledad; consumo de alcohol; contenido sexual.",
+    "anio": 2020
   },
   {
     "id": 52,
@@ -673,7 +724,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Dos mejores amigos de personalidades opuestas, que durante años compartieron vacaciones, intentan reparar su relación en un último viaje decisivo. Al recordar los veranos que los unieron y confrontar lo que los separó, deben aclarar si su amistad todavía puede convertirse en algo distinto.",
-    "advertencias": "Duelo por un progenitor; ansiedad y conflicto familiar; contenido sexual."
+    "advertencias": "Duelo por un progenitor; ansiedad y conflicto familiar; contenido sexual.",
+    "anio": 2021
   },
   {
     "id": 53,
@@ -686,7 +738,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Lily se enamora de un atractivo neurocirujano, pero los traumas del pasado y ciertas conductas ponen a prueba su fuerza interior. La llegada de un antiguo vínculo y el recuerdo de su infancia la llevan a reconocer patrones dolorosos y a tomar decisiones para proteger su futuro.",
-    "advertencias": "Violencia doméstica y abuso infantil; agresión sexual referida; embarazo y duelo; trauma."
+    "advertencias": "Violencia doméstica y abuso infantil; agresión sexual referida; embarazo y duelo; trauma.",
+    "anio": 2016
   },
   {
     "id": 54,
@@ -699,7 +752,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Catalina necesita llevar pareja a la boda de su hermana en España y acepta fingir una relación con Aaron, su compañero de trabajo, pese a la rivalidad que mantienen. Entre los preparativos del viaje, la convivencia y la atracción inesperada, ambos deberán decidir si su farsa puede convertirse en algo real.",
-    "advertencias": "Contenido sexual explícito; lenguaje adulto; ansiedad por viajes y conflicto familiar."
+    "advertencias": "Contenido sexual explícito; lenguaje adulto; ansiedad por viajes y conflicto familiar.",
+    "anio": 2021
   },
   {
     "id": 55,
@@ -712,7 +766,8 @@
     "intensidad": 1,
     "ritmo": "Muy ágil",
     "sinopsis": "Una adolescente romántica empedernida se une a su vecino, a quien considera insoportable, para conquistar al chico de sus sueños. El plan los obliga a cooperar y a fingir seguridad, pero la cercanía cambia sus prioridades y la idea que cada uno tenía del amor.",
-    "advertencias": "Duelo por la muerte de un progenitor; acoso escolar; celos y conflictos adolescentes."
+    "advertencias": "Duelo por la muerte de un progenitor; acoso escolar; celos y conflictos adolescentes.",
+    "anio": 2021
   },
   {
     "id": 56,
@@ -725,7 +780,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Tras los horrores Bajo la Montaña, Feyre intenta sanar su alma rota mientras descubre el verdadero poder de la Corte Noche. Nuevas alianzas y secretos la enfrentan a decisiones sobre su libertad, su identidad y el futuro de los reinos, mientras aprende a confiar en su propia fuerza.",
-    "advertencias": "Violencia sexual y trauma; cautiverio; guerra y muerte; contenido sexual explícito."
+    "advertencias": "Violencia sexual y trauma; cautiverio; guerra y muerte; contenido sexual explícito.",
+    "anio": 2016
   },
   {
     "id": 57,
@@ -738,7 +794,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Celaena Sardothien, una célebre asesina, es sacada de las minas de sal para competir en un torneo mortal por la libertad y el título de Campeona del Rey. Entre pruebas, intrigas de palacio y rivales peligrosos, deberá esconder sus vulnerabilidades y descubrir qué se juega realmente en la competición.",
-    "advertencias": "Violencia, asesinatos y tortura; esclavitud; sangre, muerte y duelo."
+    "advertencias": "Violencia, asesinatos y tortura; esclavitud; sangre, muerte y duelo.",
+    "anio": 2012
   },
   {
     "id": 58,
@@ -751,7 +808,8 @@
     "intensidad": 3,
     "ritmo": "Pausado",
     "sinopsis": "Bryce Quinlan, mitad humana y mitad Fae, busca venganza por el asesinato de sus amigos en una metrópolis repleta de ángeles, cambiaformas y demonios. Al colaborar con un ángel caído para seguir las pistas, se ve envuelta en una investigación que amenaza la frágil paz entre las distintas comunidades.",
-    "advertencias": "Asesinato y violencia gráfica; duelo y trauma; consumo de sustancias; contenido sexual."
+    "advertencias": "Asesinato y violencia gráfica; duelo y trauma; consumo de sustancias; contenido sexual.",
+    "anio": 2020
   },
   {
     "id": 59,
@@ -764,7 +822,8 @@
     "intensidad": 4,
     "ritmo": "Muy ágil",
     "sinopsis": "La guerra continúa fuera de los muros de la academia de jinetes y Violet Sorrengail debe proteger a quienes ama, pese a las traiciones y a la información que se le ha ocultado. Nuevos desafíos ponen a prueba sus vínculos, sus poderes y la confianza necesaria para enfrentar una amenaza mayor.",
-    "advertencias": "Guerra y violencia; tortura y heridas; muerte y duelo; contenido sexual explícito."
+    "advertencias": "Guerra y violencia; tortura y heridas; muerte y duelo; contenido sexual explícito.",
+    "anio": 2023
   },
   {
     "id": 60,
@@ -777,7 +836,8 @@
     "intensidad": 4,
     "ritmo": "Muy ágil",
     "sinopsis": "Nuevos peligros acechan los reinos mientras los jinetes de dragones buscan una forma de frenar la destrucción inminente. La búsqueda obliga a Violet y a sus aliados a viajar más allá de lo conocido, reunir apoyos y decidir qué sacrificios están dispuestos a aceptar.",
-    "advertencias": "Guerra y violencia; lesiones y muerte; duelo; contenido sexual."
+    "advertencias": "Guerra y violencia; lesiones y muerte; duelo; contenido sexual.",
+    "anio": 2025
   },
   {
     "id": 61,
@@ -790,7 +850,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Alina Starkov, una huérfana, descubre un poder extraordinario que podría salvar a su país dividido por una sombra monstruosa. Su entrenamiento con los Grisha la introduce en una corte llena de ambiciones, donde debe aprender a controlar su don y a desconfiar de las promesas que parecen demasiado convenientes.",
-    "advertencias": "Violencia y muerte; guerra y abuso; experimentación forzada y trauma."
+    "advertencias": "Violencia y muerte; guerra y abuso; experimentación forzada y trauma.",
+    "anio": 2012
   },
   {
     "id": 62,
@@ -803,7 +864,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Jude, una humana criada en el peligroso reino de las hadas, debe sobrevivir a las intrigas de la realeza y al desprecio del príncipe Cardan. Para ganar poder en una corte que la considera inferior, usa su ingenio y se involucra en maniobras que pueden tener consecuencias para todo el reino.",
-    "advertencias": "Acoso escolar y abuso; violencia y muerte; manipulación y coerción."
+    "advertencias": "Acoso escolar y abuso; violencia y muerte; manipulación y coerción.",
+    "anio": 2018
   },
   {
     "id": 63,
@@ -816,7 +878,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "Poppy, la Doncella elegida para un futuro sagrado, lleva una vida aislada y sometida a reglas estrictas hasta que la llegada de su nuevo guardia despierta anhelos prohibidos. A medida que cuestiona lo que le han enseñado, descubre que la historia de su reino es más compleja de lo que imaginaba.",
-    "advertencias": "Violencia y muerte; cautiverio y coerción; contenido sexual explícito; trauma."
+    "advertencias": "Violencia y muerte; cautiverio y coerción; contenido sexual explícito; trauma.",
+    "anio": 2020
   },
   {
     "id": 64,
@@ -829,7 +892,8 @@
     "intensidad": 2,
     "ritmo": "Pausado",
     "sinopsis": "Kvothe relata su vida desde la infancia en una troupe de artistas itinerantes hasta su ingreso a una legendaria universidad donde se estudian la magia y el conocimiento. Su talento para la música y el aprendizaje convive con la pobreza, la pérdida y una búsqueda que dará forma a la leyenda que otros cuentan sobre él.",
-    "advertencias": "Violencia y muerte; abuso infantil; pobreza; agresión sexual referida y consumo de sustancias."
+    "advertencias": "Violencia y muerte; abuso infantil; pobreza; agresión sexual referida y consumo de sustancias.",
+    "anio": 2007
   },
   {
     "id": 65,
@@ -842,7 +906,8 @@
     "intensidad": 2,
     "ritmo": "Medio",
     "sinopsis": "Un grupo de ladrones con poderes basados en el consumo de metales planea derrocar un imperio milenario gobernado por un dios tirano. Vin, una joven que apenas conoce el alcance de sus habilidades, se une a la rebelión y aprende a usar su talento mientras el equipo arriesga todo para cambiar el orden establecido.",
-    "advertencias": "Esclavitud y opresión; violencia y tortura; asesinato y muerte."
+    "advertencias": "Esclavitud y opresión; violencia y tortura; asesinato y muerte.",
+    "anio": 2006
   },
   {
     "id": 66,
@@ -855,7 +920,8 @@
     "intensidad": 2,
     "ritmo": "Pausado",
     "sinopsis": "En un mundo azotado por tempestades colosales, un esclavo destrozado y un noble idealista descubren fragmentos de un pasado heroico. Sus historias se cruzan con las de otros personajes marcados por la guerra y el deber, mientras antiguas fuerzas vuelven a despertar en Roshar.",
-    "advertencias": "Guerra y violencia; esclavitud; depresión y suicidio; duelo y trauma."
+    "advertencias": "Guerra y violencia; esclavitud; depresión y suicidio; duelo y trauma.",
+    "anio": 2010
   },
   {
     "id": 67,
@@ -868,7 +934,8 @@
     "intensidad": 2,
     "ritmo": "Medio",
     "sinopsis": "Circe, hija del dios Helios, es exiliada a una isla donde descubre su poder para la brujería y se cruza con figuras mitológicas legendarias. A través de sus encuentros con dioses, héroes y mortales, busca un lugar propio y decide qué hacer con una vida que no se parece a la de su familia divina.",
-    "advertencias": "Violencia sexual; esclavitud; pérdida de hijos y duelo; aislamiento y contenido sexual."
+    "advertencias": "Violencia sexual; esclavitud; pérdida de hijos y duelo; aislamiento y contenido sexual.",
+    "anio": 2018
   },
   {
     "id": 68,
@@ -881,7 +948,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "La guerra de Troya se narra desde la perspectiva de Patroclo, compañero y amor del héroe Aquiles. Desde su encuentro en la infancia hasta el campamento griego, ambos construyen un vínculo que debe resistir las profecías, el honor y las decisiones que conducen al conflicto.",
-    "advertencias": "Guerra y violencia; muerte y duelo; contenido sexual."
+    "advertencias": "Guerra y violencia; muerte y duelo; contenido sexual.",
+    "anio": 2011
   },
   {
     "id": 69,
@@ -894,7 +962,8 @@
     "intensidad": 1,
     "ritmo": "Ágil",
     "sinopsis": "Dos hermanas escapan de su tiránico padre para participar en Caraval, un juego mágico itinerante donde la ilusión y la realidad se difuminan. Cuando una de ellas desaparece, la otra debe seguir las pistas del espectáculo y decidir qué riesgos asumir antes de que termine la competencia.",
-    "advertencias": "Violencia y cautiverio; abuso familiar; manipulación y muerte."
+    "advertencias": "Violencia y cautiverio; abuso familiar; manipulación y muerte.",
+    "anio": 2017
   },
   {
     "id": 70,
@@ -907,7 +976,8 @@
     "intensidad": 1,
     "ritmo": "Ágil",
     "sinopsis": "Evangeline Fox, desesperada por impedir una boda, hace un pacto peligroso con el enigmático Príncipe de los Corazones. El trato la arrastra a un mundo de maldiciones y acuerdos con reglas imprevisibles, donde cada favor puede tener un precio distinto al que esperaba.",
-    "advertencias": "Coerción y manipulación; violencia y muerte; duelo; amenazas sobrenaturales."
+    "advertencias": "Coerción y manipulación; violencia y muerte; duelo; amenazas sobrenaturales.",
+    "anio": 2021
   },
   {
     "id": 71,
@@ -920,7 +990,8 @@
     "intensidad": 1,
     "ritmo": "Muy ágil",
     "sinopsis": "Nuevos misterios y pruebas esperan a los excéntricos hermanos Hawthorne, cuyas investigaciones los llevan por caminos distintos y los obligan a resolver desafíos ligados a su familia. Mientras cada uno persigue sus propias respuestas, las alianzas y rivalidades entre ellos vuelven a ponerse a prueba.",
-    "advertencias": "Violencia y peligro físico; conflictos familiares; duelo y muerte."
+    "advertencias": "Violencia y peligro físico; conflictos familiares; duelo y muerte.",
+    "anio": 2023
   },
   {
     "id": 72,
@@ -933,7 +1004,8 @@
     "intensidad": 3,
     "ritmo": "Muy ágil",
     "sinopsis": "Durante una cena en casa de unos vecinos, el bebé de Anne y Marco desaparece misteriosamente, y la investigación destapa secretos de la pareja. A medida que la policía y quienes los rodean reconstruyen la noche, las sospechas cambian de dirección y la confianza entre vecinos se resquebraja.",
-    "advertencias": "Desaparición de un bebé; ansiedad posparto; conflictos de pareja, alcohol y violencia."
+    "advertencias": "Desaparición de un bebé; ansiedad posparto; conflictos de pareja, alcohol y violencia.",
+    "anio": 2016
   },
   {
     "id": 73,
@@ -946,7 +1018,8 @@
     "intensidad": 3,
     "ritmo": "Medio",
     "sinopsis": "Rachel, una mujer con problemas de alcohol, observa cada día desde el tren a una pareja que parece llevar una vida perfecta y termina vinculada a la desaparición de la chica. Sus lagunas de memoria y los testimonios contradictorios hacen que incluso ella dude de lo que vio y de su propio papel en el caso.",
-    "advertencias": "Alcoholismo; violencia doméstica; asesinato; infertilidad y pérdida gestacional; lagunas de memoria."
+    "advertencias": "Alcoholismo; violencia doméstica; asesinato; infertilidad y pérdida gestacional; lagunas de memoria.",
+    "anio": 2015
   },
   {
     "id": 74,
@@ -959,7 +1032,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "El día de su quinto aniversario de bodas, Amy Dunne desaparece y todas las sospechas caen sobre su esposo, Nick. La investigación alterna versiones de su matrimonio y detalles de la vida privada de ambos, haciendo que cada revelación ponga en duda quién dice la verdad.",
-    "advertencias": "Asesinato y violencia doméstica; manipulación psicológica; infidelidad y embarazo."
+    "advertencias": "Asesinato y violencia doméstica; manipulación psicológica; infidelidad y embarazo.",
+    "anio": 2012
   },
   {
     "id": 75,
@@ -972,7 +1046,8 @@
     "intensidad": 4,
     "ritmo": "Medio",
     "sinopsis": "Camille Preaker, periodista recién salida del hospital psiquiátrico, regresa a su pueblo natal para cubrir el asesinato de dos niñas. El trabajo la obliga a reencontrarse con una familia difícil y con recuerdos que prefería evitar, mientras intenta descifrar qué esconden los habitantes de la comunidad.",
-    "advertencias": "Asesinato de menores; autolesiones y trastornos alimentarios; abuso familiar; alcoholismo."
+    "advertencias": "Asesinato de menores; autolesiones y trastornos alimentarios; abuso familiar; alcoholismo.",
+    "anio": 2006
   },
   {
     "id": 76,
@@ -985,7 +1060,8 @@
     "intensidad": 3,
     "ritmo": "Muy ágil",
     "sinopsis": "Una mujer con un pasado turbio acepta trabajar como empleada doméstica para una familia adinerada, sin conocer el peligro que oculta la casa. Las reglas cambiantes de sus empleadores y las señales de que algo no encaja la obligan a observar con cuidado y a decidir cuándo revelar lo que sabe.",
-    "advertencias": "Abuso doméstico y control coercitivo; confinamiento; violencia y amenazas."
+    "advertencias": "Abuso doméstico y control coercitivo; confinamiento; violencia y amenazas.",
+    "anio": 2022
   },
   {
     "id": 77,
@@ -998,7 +1074,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "El respetado psicoanalista Frederick Starks recibe un anónimo que le da dos semanas para descubrir la identidad de su autor o enfrentarse a una amenaza mortal. El desconocido convierte su vida cotidiana en un juego de pistas y presión psicológica, y cada intento de pedir ayuda parece acercarlo más a la trampa.",
-    "advertencias": "Amenazas de suicidio; acoso psicológico; asesinato y violencia."
+    "advertencias": "Amenazas de suicidio; acoso psicológico; asesinato y violencia.",
+    "anio": 2002
   },
   {
     "id": 78,
@@ -1011,7 +1088,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "El joven escritor Marcus Goldman investiga a su antiguo mentor, Harry Quebert, acusado de haber asesinado a una adolescente décadas atrás. Al revisar testimonios y archivos del pueblo, encuentra contradicciones que conectan el crimen con la carrera literaria de su maestro y con secretos que aún afectan a los testigos.",
-    "advertencias": "Asesinato; relación abusiva entre adulto y menor; captación y explotación sexual de menores; violencia."
+    "advertencias": "Asesinato; relación abusiva entre adulto y menor; captación y explotación sexual de menores; violencia.",
+    "anio": 2012
   },
   {
     "id": 79,
@@ -1024,7 +1102,8 @@
     "intensidad": 1,
     "ritmo": "Ágil",
     "sinopsis": "Cuatro residentes octogenarios de una residencia de ancianos se reúnen cada semana para investigar crímenes sin resolver. Cuando un caso reciente se cruza con sus pesquisas, el grupo aplica su experiencia, humor y curiosidad para seguir pistas que la policía quizá ha pasado por alto.",
-    "advertencias": "Asesinato y muerte; duelo; enfermedad y deterioro cognitivo."
+    "advertencias": "Asesinato y muerte; duelo; enfermedad y deterioro cognitivo.",
+    "anio": 2020
   },
   {
     "id": 80,
@@ -1037,7 +1116,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Diez personas sin relación aparente son invitadas a una isla desierta, donde pronto comienzan a morir una a una. Sin forma de abandonar el lugar, los supervivientes comparan sus pasados y buscan al responsable, mientras una canción infantil parece anticipar quién será la próxima víctima.",
-    "advertencias": "Asesinatos y suicidio; muerte; violencia psicológica; algunas ediciones antiguas pueden incluir lenguaje racista."
+    "advertencias": "Asesinatos y suicidio; muerte; violencia psicológica; algunas ediciones antiguas pueden incluir lenguaje racista.",
+    "anio": 1939
   },
   {
     "id": 81,
@@ -1050,7 +1130,8 @@
     "intensidad": 1,
     "ritmo": "Ágil",
     "sinopsis": "Hércules Poirot debe resolver el asesinato de un millonario cometido a bordo de un tren de lujo atrapado en la nieve. Con el convoy inmovilizado y los pasajeros bajo sospecha, el detective examina coartadas y detalles aparentemente insignificantes para reconstruir una verdad compartida.",
-    "advertencias": "Asesinato y muerte; violencia; duelo y referencias a una muerte infantil."
+    "advertencias": "Asesinato y muerte; violencia; duelo y referencias a una muerte infantil.",
+    "anio": 1934
   },
   {
     "id": 82,
@@ -1063,7 +1144,8 @@
     "intensidad": 2,
     "ritmo": "Medio",
     "sinopsis": "En la Barcelona de la posguerra, Daniel Sempere descubre un libro olvidado que lo arrastra a una red de intrigas y secretos oscuros. Al buscar a su autor, se encuentra con vidas marcadas por la violencia y la memoria, mientras la ciudad y sus calles guardan pistas sobre un pasado que alguien quiere borrar.",
-    "advertencias": "Asesinato y violencia; abuso sexual y doméstico; muerte infantil; guerra y trauma."
+    "advertencias": "Asesinato y violencia; abuso sexual y doméstico; muerte infantil; guerra y trauma.",
+    "anio": 2001
   },
   {
     "id": 83,
@@ -1076,7 +1158,8 @@
     "intensidad": 4,
     "ritmo": "Muy ágil",
     "sinopsis": "Una escritora en apuros económicos acepta terminar los libros de una autora famosa incapacitada y encuentra un manuscrito con una versión inquietante de su vida familiar. A medida que lo lee y conoce mejor a su esposo, debe decidir si el texto revela una verdad o forma parte de una manipulación.",
-    "advertencias": "Abuso y manipulación; muerte infantil; violencia gráfica; embarazo y pérdida gestacional; contenido sexual explícito."
+    "advertencias": "Abuso y manipulación; muerte infantil; violencia gráfica; embarazo y pérdida gestacional; contenido sexual explícito.",
+    "anio": 2018
   },
   {
     "id": 84,
@@ -1089,7 +1172,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Una inspectora de policía y un experto en ilusionismo unen fuerzas para resolver una serie de asesinatos con tintes teatrales. Las escenas cuidadosamente construidas parecen ocultar un mensaje, y la colaboración obliga a ambos a combinar la investigación policial con el conocimiento de los trucos y la percepción.",
-    "advertencias": "Asesinatos seriales; violencia y escenas de crimen; muerte y angustia psicológica."
+    "advertencias": "Asesinatos seriales; violencia y escenas de crimen; muerte y angustia psicológica.",
+    "anio": ""
   },
   {
     "id": 85,
@@ -1102,7 +1186,8 @@
     "intensidad": 2,
     "ritmo": "Ágil",
     "sinopsis": "Un grupo de antiguos amigos se reúne en una cabaña de caza aislada de las Tierras Altas de Escocia para celebrar el Año Nuevo. La nieve los deja incomunicados y viejos resentimientos resurgen; cuando alguien desaparece, la reunión se convierte en una búsqueda llena de sospechas y secretos.",
-    "advertencias": "Asesinato y muerte; consumo de alcohol; acoso y abuso; infidelidad y violencia."
+    "advertencias": "Asesinato y muerte; consumo de alcohol; acoso y abuso; infidelidad y violencia.",
+    "anio": 2018
   },
   {
     "id": 86,
@@ -1115,7 +1200,8 @@
     "intensidad": 2,
     "ritmo": "Pausado",
     "sinopsis": "Theo Decker sobrevive a un atentado en un museo de arte y sale del lugar con una pintura valiosa que marcará su vida adulta. La pérdida, el secreto sobre la obra y sus vínculos con personas de distintos mundos influyen en las decisiones que toma durante años.",
-    "advertencias": "Atentado terrorista; muerte de un progenitor; duelo y adicción; violencia y negligencia."
+    "advertencias": "Atentado terrorista; muerte de un progenitor; duelo y adicción; violencia y negligencia.",
+    "anio": 2013
   },
   {
     "id": 87,
@@ -1128,7 +1214,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "En la continuación de La novena casa, Alex Stern se adentra en un inframundo ligado a los misterios ocultistas de la élite universitaria para intentar rescatar a Darlington. La misión exige negociar con fuerzas peligrosas y pone a prueba cuánto está dispuesta a sacrificar para traerlo de vuelta.",
-    "advertencias": "Violencia y muerte; ocultismo y rituales; trauma, coerción y consumo de sustancias."
+    "advertencias": "Violencia y muerte; ocultismo y rituales; trauma, coerción y consumo de sustancias.",
+    "anio": 2023
   },
   {
     "id": 88,
@@ -1141,7 +1228,8 @@
     "intensidad": 4,
     "ritmo": "Ágil",
     "sinopsis": "Una estudiante llega a una universidad ubicada en un castillo apartado y misterioso, donde un profesor guarda secretos letales. La arquitectura, las normas y los rumores del lugar crean una atmósfera de encierro, mientras ella busca entender por qué fue admitida y qué amenaza se esconde tras la vida académica.",
-    "advertencias": "Violencia y muerte; temas ocultistas; desequilibrio de poder y contenido sexual explícito."
+    "advertencias": "Violencia y muerte; temas ocultistas; desequilibrio de poder y contenido sexual explícito.",
+    "anio": 2022
   },
   {
     "id": 89,
@@ -1154,7 +1242,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "En la Scholomance, una escuela de magia sin profesores ni salidas, los estudiantes deben sobrevivir a monstruos hambrientos para graduarse. El y otros alumnos forman alianzas por necesidad, y cada curso los enfrenta a decisiones sobre el poder, la solidaridad y el precio de escapar.",
-    "advertencias": "Muerte de menores; violencia fantástica y monstruos; aislamiento, acoso y horror corporal."
+    "advertencias": "Muerte de menores; violencia fantástica y monstruos; aislamiento, acoso y horror corporal.",
+    "anio": 2020
   },
   {
     "id": 90,
@@ -1167,7 +1256,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Mariana, terapeuta, sospecha de un carismático profesor de Cambridge vinculado a un círculo secreto de estudiantes y a varios asesinatos. Mientras investiga las muertes, vuelve sobre sus propias pérdidas y se enfrenta a una comunidad que protege sus jerarquías y no quiere que sus secretos salgan a la luz.",
-    "advertencias": "Asesinato y violencia; abuso sexual referido; duelo y trauma."
+    "advertencias": "Asesinato y violencia; abuso sexual referido; duelo y trauma.",
+    "anio": 2021
   },
   {
     "id": 91,
@@ -1180,7 +1270,8 @@
     "intensidad": 1,
     "ritmo": "Ágil",
     "sinopsis": "Un profesor poco convencional inspira a un grupo de alumnos de un rígido internado a través de la poesía y el libre pensamiento. Los jóvenes recuperan una sociedad secreta del pasado y encuentran un espacio para expresarse, aunque sus decisiones chocan con las expectativas de la escuela y sus familias.",
-    "advertencias": "Suicidio; acoso escolar; abuso y presión parental; depresión y muerte."
+    "advertencias": "Suicidio; acoso escolar; abuso y presión parental; depresión y muerte.",
+    "anio": 1989
   },
   {
     "id": 92,
@@ -1193,7 +1284,8 @@
     "intensidad": 3,
     "ritmo": "Medio",
     "sinopsis": "Samantha, estudiante solitaria de un exclusivo taller literario, es aceptada por un grupo de chicas que se llaman entre sí Bunny y comparten un ritual espeluznante. Su entrada en ese círculo transforma su percepción de la amistad y la creación, mientras lo cotidiano se mezcla con sucesos cada vez más extraños.",
-    "advertencias": "Violencia gráfica y horror corporal; experimentación grotesca; consumo de sustancias; angustia psicológica."
+    "advertencias": "Violencia gráfica y horror corporal; experimentación grotesca; consumo de sustancias; angustia psicológica.",
+    "anio": 2019
   },
   {
     "id": 93,
@@ -1206,7 +1298,8 @@
     "intensidad": 2,
     "ritmo": "Medio",
     "sinopsis": "Un profesor carismático de una escuela privada ejerce una influencia psicológica profunda y peligrosa sobre sus alumnos. La admiración inicial de la clase se transforma en una relación desigual, y la historia examina cómo el poder y la manipulación pueden confundirse con orientación y reconocimiento.",
-    "advertencias": "Relación inapropiada entre profesor y alumna; abuso de poder y manipulación sexual; acoso y conflicto académico."
+    "advertencias": "Relación inapropiada entre profesor y alumna; abuso de poder y manipulación sexual; acoso y conflicto académico.",
+    "anio": ""
   },
   {
     "id": 94,
@@ -1219,7 +1312,8 @@
     "intensidad": 2,
     "ritmo": "Pausado",
     "sinopsis": "Una estudiante ingresa a una institución experimental de élite que ofrece una educación privilegiada a cambio de mantenerla aislada del mundo exterior. A medida que descubre las reglas y secretos de Catherine House, debe decidir qué está dispuesta a perder para conservar su lugar.",
-    "advertencias": "Aislamiento y coerción; experimentación médica; consumo de drogas; alucinaciones, violencia y muerte."
+    "advertencias": "Aislamiento y coerción; experimentación médica; consumo de drogas; alucinaciones, violencia y muerte.",
+    "anio": 2020
   },
   {
     "id": 95,
@@ -1232,7 +1326,8 @@
     "intensidad": 3,
     "ritmo": "Ágil",
     "sinopsis": "Dos brillantes amigos universitarios investigan cómo crear habilidades sobrehumanas y convierten su curiosidad en una rivalidad mortal. Años después, sus caminos vuelven a cruzarse y cada uno persigue al otro, en una historia sobre ambición, venganza y las consecuencias de experimentar con límites humanos.",
-    "advertencias": "Asesinato y violencia; experimentación médica; suicidio referido; venganza y trauma."
+    "advertencias": "Asesinato y violencia; experimentación médica; suicidio referido; venganza y trauma.",
+    "anio": 2013
   },
   {
     "id": 96,
@@ -1245,7 +1340,8 @@
     "intensidad": 2,
     "ritmo": "Medio",
     "sinopsis": "Dorian Gray desea conservar su juventud y su retrato asume las marcas del paso del tiempo mientras él se entrega al hedonismo. A medida que acumula decisiones crueles y oculta sus consecuencias, la distancia entre su apariencia y su conciencia se vuelve imposible de ignorar.",
-    "advertencias": "Suicidio y asesinato; consumo de opio y alcohol; explotación sexual; violencia y corrupción moral."
+    "advertencias": "Suicidio y asesinato; consumo de opio y alcohol; explotación sexual; violencia y corrupción moral.",
+    "anio": 1890
   },
   {
     "id": 97,
@@ -1258,7 +1354,8 @@
     "intensidad": 2,
     "ritmo": "Medio",
     "sinopsis": "Victor Frankenstein, científico obsesionado con vencer a la muerte, crea vida artificial y abandona a la criatura que ha formado. Rechazada por quienes encuentra, esta busca comprender su origen y exige respuestas a su creador, llevando a ambos a una persecución marcada por la soledad y la responsabilidad.",
-    "advertencias": "Abandono y rechazo; muerte y violencia; asesinato; duelo y prejuicio."
+    "advertencias": "Abandono y rechazo; muerte y violencia; asesinato; duelo y prejuicio.",
+    "anio": 1818
   },
   {
     "id": 98,
@@ -1271,7 +1368,8 @@
     "intensidad": 2,
     "ritmo": "Pausado",
     "sinopsis": "Una joven descubre un libro antiguo y un archivo de cartas que la arrastran a una búsqueda histórica sobre Vlad el Empalador. Al seguir las huellas de su padre y de otros investigadores, viaja entre bibliotecas y archivos, donde la historia documentada se mezcla con una amenaza que parece seguir viva.",
-    "advertencias": "Desaparición y secuestro; violencia y muerte; sangre y vampiros; contexto histórico violento."
+    "advertencias": "Desaparición y secuestro; violencia y muerte; sangre y vampiros; contexto histórico violento.",
+    "anio": 2005
   },
   {
     "id": 99,
@@ -1284,7 +1382,8 @@
     "intensidad": 3,
     "ritmo": "Medio",
     "sinopsis": "Viola Marek, una agente inmobiliaria vampira, intenta vender una mansión encantada para cerrar un trato con la Muerte. Entre fantasmas, deudas sobrenaturales y alianzas inesperadas, el negocio se complica y la obliga a reconsiderar los pactos y lealtades que la mantienen atada a ese mundo.",
-    "advertencias": "Muerte y duelo; violencia sobrenatural; vampiros y fantasmas; pactos con entidades."
+    "advertencias": "Muerte y duelo; violencia sobrenatural; vampiros y fantasmas; pactos con entidades.",
+    "anio": 2023
   },
   {
     "id": 100,
@@ -1297,6 +1396,7 @@
     "intensidad": 3,
     "ritmo": "Medio",
     "sinopsis": "En el Boston del siglo XIX, un grupo de profesores de Harvard intenta resolver crímenes inspirados en los círculos del Infierno de Dante. Mientras la ciudad reacciona con temor y los investigadores siguen las pistas literarias, el grupo arriesga su reputación para impedir que continúe la serie de asesinatos.",
-    "advertencias": "Asesinatos y violencia gráfica; discriminación racial; muerte y referencias a tortura."
+    "advertencias": "Asesinatos y violencia gráfica; discriminación racial; muerte y referencias a tortura.",
+    "anio": 2003
   }
 ]
