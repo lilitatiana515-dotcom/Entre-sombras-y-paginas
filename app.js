@@ -13,6 +13,8 @@ const filtroGenero = document.getElementById("filtroGenero");
 const filtroTrope = document.getElementById("filtroTrope");
 const filtroIntensidad = document.getElementById("filtroIntensidad");
 const estadoRecomendador = document.getElementById("estadoRecomendador");
+const animoActualSelect = document.getElementById("animoActual");
+const animoDeseadoSelect = document.getElementById("animoDeseado");
 const accountForms = document.getElementById("accountForms");
 const accountSignedIn = document.getElementById("accountSignedIn");
 const accountStatus = document.getElementById("accountStatus");
@@ -40,9 +42,34 @@ const adminUsersList = document.getElementById("adminUsersList");
 const adminReviewsSection = document.getElementById("adminReviewsSection");
 const adminReviewsStatus = document.getElementById("adminReviewsStatus");
 const adminReviewsList = document.getElementById("adminReviewsList");
+const temasPorAnimoActual = {
+  Triste: "theme-melancholy",
+  Ansioso: "theme-anxious",
+  Nostálgico: "theme-nostalgic",
+  Aburrido: "theme-restless"
+};
+const temasPorAnimoFinal = {
+  Reconfortado: "theme-comforted",
+  Esperanzado: "theme-uplifted",
+  Intrigado: "theme-intrigued",
+  Empoderado: "theme-empowered"
+};
+const clasesTema = [...new Set([
+  ...Object.values(temasPorAnimoActual),
+  ...Object.values(temasPorAnimoFinal)
+])];
 let elementoConFocoPrevio = null;
 let overflowBodyPrevio = "";
 let tokenRestablecimiento = "";
+
+function aplicarTema(claseTema) {
+  document.body.classList.remove(...clasesTema);
+  if (claseTema) document.body.classList.add(claseTema);
+}
+
+animoActualSelect.addEventListener("change", () => {
+  aplicarTema(temasPorAnimoActual[animoActualSelect.value] || null);
+});
 const titulosAlternativosPortada = {
   "El olvido más dulce": "The Sweetest Oblivion",
   "The Ritual": "The Ritual: A Dark College Romance",
@@ -306,8 +333,9 @@ filtroEstanteria?.addEventListener("change", actualizarEstanteria);
 // Recomendador Emocional: TensorFlow ordena las obras y Gemini explica la selección.
 document.getElementById("formRecomendador").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const estadoActual = document.getElementById("animoActual").value;
-  const estadoDeseado = document.getElementById("animoDeseado").value;
+  const estadoActual = animoActualSelect.value;
+  const estadoDeseado = animoDeseadoSelect.value;
+  aplicarTema(temasPorAnimoActual[estadoActual] || null);
   const contenedor = document.getElementById("resultadoRecomendador");
   const formulario = e.currentTarget;
   const boton = formulario.querySelector('button[type="submit"]');
@@ -346,6 +374,9 @@ document.getElementById("formRecomendador").addEventListener("submit", async (e)
     });
 
     contenedor.innerHTML = tarjetas.join("");
+    if (tarjetas.length) {
+      aplicarTema(temasPorAnimoFinal[estadoDeseado] || null);
+    }
     if (datos.fuente === "gemini") {
       estadoRecomendador.textContent = datos.introduccion;
       estadoRecomendador.className = "recommender-status is-gemini";
@@ -567,12 +598,12 @@ window.verDetalle = function(id) {
               <div class="review-actions">
                 <button class="btn-primary" type="submit">Guardar reseña</button>
                 <button id="deleteReviewButton" class="btn-secondary" type="button" hidden>Eliminar reseña</button>
+                <button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">Guardar en mi estantería</button>
               </div>
             </form>
           ` : `<button class="btn-secondary" type="button" onclick="accountDialog.showModal()">Inicia sesión para opinar</button>`}
         </section>
-
-        <button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">Guardar en mi estantería</button>
+        ${cuentaAutenticada ? "" : `<button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">Guardar en mi estantería</button>`}
       </div>
     </div>
   `;

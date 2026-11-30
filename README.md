@@ -18,6 +18,8 @@ No publiques ni compartas el archivo `.env`; la clave se utiliza únicamente en 
 
 TensorFlow.js ordena las obras comparando las etiquetas de ánimo y efecto del catálogo. Gemini genera una explicación personalizada cuando `GEMINI_API_KEY` está configurada. Si Gemini no está disponible, el sitio muestra las coincidencias del catálogo sin una explicación generada.
 
+La paleta de la página cambia suavemente según el ánimo inicial seleccionado y adopta el tema del estado emocional deseado cuando se muestran recomendaciones.
+
 Al usar Gemini se envían a Google los dos estados emocionales elegidos y los datos resumidos de las obras candidatas. No incluyas información personal.
 
 `GEMINI_MODEL` permite cambiar el modelo; por defecto se usa `gemini-3.8-flash`.
