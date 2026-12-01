@@ -841,7 +841,7 @@ async function iniciarServidor() {
         await fs.readFile(path.join(__dirname, 'libros.json'), 'utf8')
     );
     await authStore.initialize(catalogoSemilla);
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
         console.log(`Servidor backend corriendo en http://localhost:${PORT}`);
     });
 }
