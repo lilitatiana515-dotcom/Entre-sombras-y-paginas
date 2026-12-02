@@ -260,6 +260,15 @@
         <p id="accountStatus" class="account-status" role="status" aria-live="polite" hidden></p>
 
         <div id="accountForms">
+          <section class="account-visitor-use-cases" aria-labelledby="visitorUseCasesTitle">
+            <h3 id="visitorUseCasesTitle">Como visitante</h3>
+            <p>Antes de iniciar sesión puedes explorar el catálogo, filtrar lecturas y consultar las fichas.</p>
+            <div class="visitor-use-case-links">
+              <a href="#catalogo" data-account-action>Explorar libros</a>
+              <a href="#animoActual" data-account-action>Filtrar por ánimo</a>
+              <a href="#filtroGenero" data-account-action>Filtrar por género</a>
+            </div>
+          </section>
           <div class="account-tabs" role="tablist" aria-label="Acceso a tu cuenta">
             <button id="loginTab" class="account-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="loginForm" tabindex="0">Iniciar sesión</button>
             <button id="registerTab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="registerForm" tabindex="-1">Crear cuenta</button>
@@ -334,6 +343,11 @@
           <p>Hola, <strong id="accountName"></strong>.</p>
           <p id="accountEmail" class="account-email"></p>
           <p class="account-role-line"><span>Tipo de cuenta</span><span id="accountRoleBadge" class="role-badge" aria-live="polite"></span></p>
+          <section class="account-role-use-cases" aria-labelledby="accountRoleUseCasesTitle">
+            <h3 id="accountRoleUseCasesTitle">Tus funciones en la página</h3>
+            <p id="accountRoleUseCasesIntro" class="account-email"></p>
+            <div id="accountRoleUseCasesList" class="role-use-case-grid"></div>
+          </section>
           <section class="account-security" aria-labelledby="mfaTitle">
             <h3 id="mfaTitle">Seguridad de tu cuenta</h3>
             <p id="mfaStatusText" class="account-email" role="status" aria-live="polite">Consultando la configuración de seguridad…</p>

@@ -64,6 +64,32 @@ const rolesCuenta = {
   editor: { etiqueta: "Editor", clase: "editor" },
   administrador: { etiqueta: "Administrador", clase: "administrador" }
 };
+const casosDeUsoPorRol = {
+  lector: {
+    introduccion: "Usa las herramientas de lectura de tu cuenta.",
+    acciones: [
+      { titulo: "Recomendador emocional con IA", detalle: "Encuentra historias según cómo te sientes y cómo quieres terminar.", enlace: "#recomendador", accion: "Abrir recomendador" },
+      { titulo: "Calificar y reseñar libros", detalle: "Comparte tu puntuación, opinión breve e impacto emocional.", enlace: "#catalogo", accion: "Explorar libros" },
+      { titulo: "Listas personales de lectura", detalle: "Guarda libros y organízalos por leer, leyendo, leídos o favoritos.", enlace: "#estanteria", accion: "Abrir estantería" }
+    ]
+  },
+  editor: {
+    introduccion: "Gestiona el contenido editorial del catálogo.",
+    acciones: [
+      { titulo: "Registrar y actualizar fichas", detalle: "Añade nuevos libros y edita la información existente.", enlace: "#adminBookForm", accion: "Abrir editor de catálogo" },
+      { titulo: "Clasificar lecturas", detalle: "Organiza tropes y escalas de intensidad.", enlace: "#adminTropes", accion: "Clasificar un libro" },
+      { titulo: "Advertencias e impacto", detalle: "Añade advertencias de contenido e impacto emocional.", enlace: "#adminWarnings", accion: "Editar advertencias" }
+    ]
+  },
+  administrador: {
+    introduccion: "Administra las cuentas, la comunidad y el catálogo.",
+    acciones: [
+      { titulo: "Usuarios y roles", detalle: "Consulta las cuentas y asigna lector, editor o administrador.", enlace: "#adminUsersSection", accion: "Gestionar usuarios" },
+      { titulo: "Opiniones y reseñas", detalle: "Revisa las publicaciones y controla su visibilidad.", enlace: "#adminReviewsSection", accion: "Moderar reseñas" },
+      { titulo: "Configuración del catálogo", detalle: "Administra las fichas generales y su información editorial.", enlace: "#adminBookForm", accion: "Administrar catálogo" }
+    ]
+  }
+};
 let elementoConFocoPrevio = null;
 let overflowBodyPrevio = "";
 let tokenRestablecimiento = "";
@@ -1081,6 +1107,35 @@ function mostrarEstadoCuenta(mensaje, tipo = "") {
   accountStatus.hidden = !mensaje;
 }
 
+function mostrarCasosDeUsoRol(rol) {
+  const casos = casosDeUsoPorRol[rol];
+  const introduccion = document.getElementById("accountRoleUseCasesIntro");
+  const lista = document.getElementById("accountRoleUseCasesList");
+  introduccion.textContent = casos?.introduccion || "Funciones disponibles para tu cuenta.";
+  lista.replaceChildren(...(casos?.acciones || []).map((accion, indice) => {
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "role-use-case-card";
+
+    const numero = document.createElement("span");
+    numero.className = "role-use-case-number";
+    numero.textContent = String(indice + 1).padStart(2, "0");
+
+    const titulo = document.createElement("h4");
+    titulo.textContent = accion.titulo;
+
+    const detalle = document.createElement("p");
+    detalle.textContent = accion.detalle;
+
+    const enlace = document.createElement("a");
+    enlace.href = accion.enlace;
+    enlace.dataset.accountAction = "";
+    enlace.textContent = accion.accion;
+
+    tarjeta.append(numero, titulo, detalle, enlace);
+    return tarjeta;
+  }));
+}
+
 function mostrarCuenta(usuario) {
   const autenticado = Boolean(usuario);
   cuentaAutenticada = usuario;
@@ -1115,6 +1170,7 @@ function mostrarCuenta(usuario) {
     const accountRoleBadge = document.getElementById("accountRoleBadge");
     accountRoleBadge.textContent = rol.etiqueta;
     accountRoleBadge.className = `role-badge role-badge--${rol.clase}`;
+    mostrarCasosDeUsoRol(usuario.rol);
     actualizarEstadoMfa();
   } else {
     tokenDesafioMfa = "";
@@ -1152,6 +1208,7 @@ accountDialog.addEventListener("close", () => {
   accountNavLink.focus();
 });
 accountDialog.addEventListener("click", evento => {
+  if (evento.target.closest("[data-account-action]")) accountDialog.close();
   if (evento.target === accountDialog) accountDialog.close();
 });
 

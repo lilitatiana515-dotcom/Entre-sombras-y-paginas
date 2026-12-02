@@ -1615,6 +1615,91 @@ input[type="text"]:focus {
   color: var(--text-main);
 }
 
+.account-visitor-use-cases,
+.account-role-use-cases {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.9rem;
+  border: 1px solid rgba(199, 168, 107, 0.24);
+  background: rgba(13, 12, 13, 0.48);
+}
+
+.account-visitor-use-cases {
+  margin-bottom: 1rem;
+}
+
+.account-visitor-use-cases h3,
+.account-role-use-cases h3 {
+  margin: 0;
+  color: var(--accent-gold);
+  font-family: 'Cinzel', serif;
+  font-size: 1rem;
+}
+
+.account-visitor-use-cases p,
+.account-role-use-cases > p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.visitor-use-case-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.visitor-use-case-links a,
+.role-use-case-card a {
+  color: var(--accent-gold);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+.visitor-use-case-links a {
+  padding: 0.35rem 0.55rem;
+  border: 1px solid rgba(199, 168, 107, 0.25);
+  background: rgba(199, 168, 107, 0.07);
+}
+
+.role-use-case-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  gap: 0.6rem;
+}
+
+.role-use-case-card {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(199, 168, 107, 0.2);
+  background: rgba(25, 22, 23, 0.76);
+}
+
+.role-use-case-number {
+  color: var(--accent-gold);
+  font-family: 'Cinzel', serif;
+  font-size: 0.72rem;
+}
+
+.role-use-case-card h4 {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.role-use-case-card p {
+  margin: 0 0 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
 .role-badge {
   display: inline-flex;
   align-items: center;
