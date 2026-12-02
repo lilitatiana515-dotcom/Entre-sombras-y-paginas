@@ -289,6 +289,7 @@
           </form>
 
           <form id="registerForm" class="account-form" role="tabpanel" aria-labelledby="registerTab" hidden>
+            <p class="account-role-note">Las cuentas nuevas empiezan como <strong>Lector</strong>. Un administrador puede asignar los roles de Editor o Administrador.</p>
             <div class="form-group">
               <label for="registerName">Nombre</label>
               <input id="registerName" name="nombre" type="text" autocomplete="name" maxlength="80" required />
@@ -332,6 +333,7 @@
         <div id="accountSignedIn" class="account-signed-in" hidden>
           <p>Hola, <strong id="accountName"></strong>.</p>
           <p id="accountEmail" class="account-email"></p>
+          <p class="account-role-line"><span>Tipo de cuenta</span><span id="accountRoleBadge" class="role-badge" aria-live="polite"></span></p>
           <section class="account-security" aria-labelledby="mfaTitle">
             <h3 id="mfaTitle">Seguridad de tu cuenta</h3>
             <p id="mfaStatusText" class="account-email" role="status" aria-live="polite">Consultando la configuración de seguridad…</p>

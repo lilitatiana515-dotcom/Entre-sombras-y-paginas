@@ -59,6 +59,11 @@ const clasesTema = [...new Set([
   ...Object.values(temasPorAnimoActual),
   ...Object.values(temasPorAnimoFinal)
 ])];
+const rolesCuenta = {
+  lector: { etiqueta: "Lector", clase: "lector" },
+  editor: { etiqueta: "Editor", clase: "editor" },
+  administrador: { etiqueta: "Administrador", clase: "administrador" }
+};
 let elementoConFocoPrevio = null;
 let overflowBodyPrevio = "";
 let tokenRestablecimiento = "";
@@ -732,6 +737,7 @@ async function cargarUsuariosAdministrativos() {
 
     adminUsersList.innerHTML = datos.usuarios.map(usuario => {
       const esCuentaActual = usuario.id === cuentaAutenticada.id;
+      const rol = rolesCuenta[usuario.rol] || { etiqueta: "Sin rol", clase: "desconocido" };
       const opcionesRol = [
         ["lector", "Lector"],
         ["editor", "Editor"],
@@ -749,7 +755,10 @@ async function cargarUsuariosAdministrativos() {
       return `
         <article class="admin-user-row">
           <div class="admin-user-details">
-            <strong>${escaparHTML(usuario.nombre)}</strong>
+            <div class="admin-user-heading">
+              <strong>${escaparHTML(usuario.nombre)}</strong>
+              <span class="role-badge role-badge--${rol.clase}">${rol.etiqueta}</span>
+            </div>
             <span>${escaparHTML(usuario.email)}</span>
             <small>Cuenta ${usuario.id} · Registro: ${escaparHTML(fechaRegistro)}</small>
           </div>
@@ -1102,6 +1111,10 @@ function mostrarCuenta(usuario) {
   if (autenticado) {
     document.getElementById("accountName").textContent = usuario.nombre;
     document.getElementById("accountEmail").textContent = usuario.email;
+    const rol = rolesCuenta[usuario.rol] || { etiqueta: "Sin rol", clase: "desconocido" };
+    const accountRoleBadge = document.getElementById("accountRoleBadge");
+    accountRoleBadge.textContent = rol.etiqueta;
+    accountRoleBadge.className = `role-badge role-badge--${rol.clase}`;
     actualizarEstadoMfa();
   } else {
     tokenDesafioMfa = "";

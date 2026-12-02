@@ -1591,6 +1591,74 @@ input[type="text"]:focus {
   gap: 0.8rem;
 }
 
+.account-role-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.account-role-note {
+  margin: 0;
+  padding: 0.75rem 0.85rem;
+  border-left: 2px solid var(--accent-gold);
+  background: rgba(199, 168, 107, 0.08);
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.account-role-note strong {
+  color: var(--text-main);
+}
+
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 1.55rem;
+  padding: 0.18rem 0.62rem;
+  border: 1px solid rgba(185, 190, 177, 0.34);
+  border-radius: 999px;
+  background: rgba(185, 190, 177, 0.1);
+  color: #d5d8ce;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  line-height: 1.2;
+}
+
+.role-badge--lector,
+.admin-user-details .role-badge--lector {
+  border-color: rgba(151, 183, 139, 0.45);
+  background: rgba(102, 136, 91, 0.18);
+  color: #c0d6b4;
+}
+
+.role-badge--editor,
+.admin-user-details .role-badge--editor {
+  border-color: rgba(199, 168, 107, 0.5);
+  background: rgba(199, 168, 107, 0.14);
+  color: #e2c98f;
+}
+
+.role-badge--administrador,
+.admin-user-details .role-badge--administrador {
+  border-color: rgba(196, 119, 119, 0.52);
+  background: rgba(139, 57, 63, 0.22);
+  color: #e5b2b2;
+}
+
+.role-badge--desconocido,
+.admin-user-details .role-badge--desconocido {
+  border-color: rgba(185, 190, 177, 0.34);
+  background: rgba(185, 190, 177, 0.1);
+  color: #d5d8ce;
+}
+
 .account-security {
   display: grid;
   gap: 0.75rem;
@@ -1766,6 +1834,13 @@ input[type="text"]:focus {
   display: grid;
   gap: 0.2rem;
   min-width: 0;
+}
+
+.admin-user-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
 }
 
 .admin-user-details span,
