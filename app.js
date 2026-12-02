@@ -1140,6 +1140,10 @@ function mostrarCuenta(usuario) {
   const autenticado = Boolean(usuario);
   cuentaAutenticada = usuario;
   const mostrandoRestablecimiento = Boolean(tokenRestablecimiento);
+  const accountTitle = document.getElementById("accountTitle");
+  const accountSubtitle = document.getElementById("accountSubtitle");
+  accountTitle.textContent = autenticado && !mostrandoRestablecimiento ? "Mi cuenta" : "Tu rincón de lectura";
+  accountSubtitle.hidden = autenticado && !mostrandoRestablecimiento;
   accountForms.hidden = autenticado && !mostrandoRestablecimiento;
   accountSignedIn.hidden = !autenticado || mostrandoRestablecimiento;
   const puedeAdministrar = Boolean(usuario && ["editor", "administrador"].includes(usuario.rol));
@@ -1164,6 +1168,7 @@ function mostrarCuenta(usuario) {
     autenticado ? "Ver mi cuenta" : "Iniciar sesión o crear una cuenta"
   );
   if (autenticado) {
+    mostrarEstadoCuenta("");
     document.getElementById("accountName").textContent = usuario.nombre;
     document.getElementById("accountEmail").textContent = usuario.email;
     const rol = rolesCuenta[usuario.rol] || { etiqueta: "Sin rol", clase: "desconocido" };
@@ -1289,10 +1294,6 @@ async function enviarFormularioCuenta(evento) {
     mostrarCuenta(datos.usuario);
     formulario.reset();
     await cargarEstanteria();
-    mostrarEstadoCuenta(
-      esRegistro ? `Tu cuenta está lista, ${datos.usuario.nombre}.` : `Qué gusto tenerte de vuelta, ${datos.usuario.nombre}.`,
-      "success"
-    );
   } catch (error) {
     console.error("Error en el acceso a la cuenta:", error);
     mostrarEstadoCuenta(
@@ -1337,7 +1338,6 @@ mfaLoginForm.addEventListener("submit", async evento => {
     mfaLoginForm.reset();
     mostrarCuenta(datos.usuario);
     await cargarEstanteria();
-    mostrarEstadoCuenta(`Qué gusto tenerte de vuelta, ${datos.usuario.nombre}.`, "success");
   } catch (error) {
     mostrarEstadoCuenta(
       error instanceof TypeError

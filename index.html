@@ -254,7 +254,7 @@
     <div class="account-dialog-content">
       <button id="closeAccountDialog" class="modal-close" type="button" aria-label="Cerrar acceso a la cuenta">&times;</button>
       <h2 id="accountTitle" class="section-title">Tu rincón de lectura</h2>
-      <p class="section-subtitle">Crea una cuenta o inicia sesión para comenzar tu espacio personal.</p>
+      <p id="accountSubtitle" class="section-subtitle">Crea una cuenta o inicia sesión para comenzar tu espacio personal.</p>
 
       <div class="account-panel">
         <p id="accountStatus" class="account-status" role="status" aria-live="polite" hidden></p>
@@ -340,9 +340,17 @@
         </div>
 
         <div id="accountSignedIn" class="account-signed-in" hidden>
-          <p>Hola, <strong id="accountName"></strong>.</p>
-          <p id="accountEmail" class="account-email"></p>
-          <p class="account-role-line"><span>Tipo de cuenta</span><span id="accountRoleBadge" class="role-badge" aria-live="polite"></span></p>
+          <section class="account-profile-summary" aria-label="Resumen de tu cuenta">
+            <div class="account-profile-identity">
+              <span class="account-profile-label">Sesión activa</span>
+              <h3 id="accountName"></h3>
+              <p id="accountEmail" class="account-email"></p>
+            </div>
+            <div class="account-profile-role">
+              <span>Tu rol</span>
+              <span id="accountRoleBadge" class="role-badge" aria-live="polite"></span>
+            </div>
+          </section>
           <section class="account-role-use-cases" aria-labelledby="accountRoleUseCasesTitle">
             <h3 id="accountRoleUseCasesTitle">Tus funciones en la página</h3>
             <p id="accountRoleUseCasesIntro" class="account-email"></p>

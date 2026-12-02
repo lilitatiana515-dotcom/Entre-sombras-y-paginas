@@ -1591,6 +1591,48 @@ input[type="text"]:focus {
   gap: 0.8rem;
 }
 
+.account-profile-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid rgba(199, 168, 107, 0.26);
+  background: linear-gradient(120deg, rgba(112, 33, 42, 0.14), rgba(13, 12, 13, 0.62));
+}
+
+.account-profile-identity {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.account-profile-label,
+.account-profile-role > span:first-child {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.account-profile-identity h3 {
+  margin: 0;
+  color: var(--text-main);
+  font-family: 'Cinzel', serif;
+  font-size: 1.15rem;
+}
+
+.account-profile-identity p {
+  margin: 0;
+}
+
+.account-profile-role {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+}
+
 .account-role-line {
   display: flex;
   align-items: center;
