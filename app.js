@@ -1213,7 +1213,27 @@ accountDialog.addEventListener("close", () => {
   accountNavLink.focus();
 });
 accountDialog.addEventListener("click", evento => {
-  if (evento.target.closest("[data-account-action]")) accountDialog.close();
+  const enlaceAccion = evento.target instanceof Element
+    ? evento.target.closest("[data-account-action]")
+    : null;
+  if (enlaceAccion) {
+    const destinoId = enlaceAccion.getAttribute("href")?.slice(1);
+    const destino = destinoId ? document.getElementById(destinoId) : null;
+    if (destino) {
+      evento.preventDefault();
+      accountDialog.addEventListener("close", () => {
+        window.history.pushState(null, "", `#${destino.id}`);
+        window.requestAnimationFrame(() => {
+          destino.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (destino.matches("input, select, textarea, button, a[href]")) {
+            destino.focus({ preventScroll: true });
+          }
+        });
+      }, { once: true });
+      accountDialog.close();
+      return;
+    }
+  }
   if (evento.target === accountDialog) accountDialog.close();
 });
 
