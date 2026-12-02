@@ -521,6 +521,17 @@ window.verDetalle = function(id) {
     ? Math.min(5, Math.max(0, Math.round(intensidad)))
     : 0;
   const estrellas = "★".repeat(intensidadSegura) + "☆".repeat(5 - intensidadSegura);
+  const consultaLectura = encodeURIComponent(`${libro.titulo} ${libro.autor}`);
+  const enlacesLecturaHTML = `
+    <section class="detail-section reading-options" aria-labelledby="readingOptionsTitle">
+      <h3 id="readingOptionsTitle">Opciones para leer</h3>
+      <p>Busca préstamo o lectura digital en Open Library, y revisa vistas previas u otras opciones en Google Books. La disponibilidad depende de la edición y el país.</p>
+      <div class="reading-options-actions">
+        <a class="btn-secondary" href="https://openlibrary.org/search?q=${consultaLectura}" target="_blank" rel="noopener noreferrer">Buscar en Open Library</a>
+        <a class="btn-secondary" href="https://books.google.com/books?q=${consultaLectura}" target="_blank" rel="noopener noreferrer">Ver opciones en Google Books</a>
+      </div>
+    </section>
+  `;
 
   detalleLibroContenido.innerHTML = `
     <div class="detail-layout">
@@ -570,6 +581,8 @@ window.verDetalle = function(id) {
         </section>
 
         <p class="detail-mood"><strong>Ánimo:</strong> <em>${animo}</em><br><strong>Efecto:</strong> <em>${efecto}</em></p>
+
+        ${enlacesLecturaHTML}
 
         <div class="warning-box">
           <h3>Advertencias de contenido</h3>

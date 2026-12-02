@@ -1,16 +1,16 @@
 :root {
-  --bg-main: #0d0c0d;
-  --bg-card: #191617;
-  --bg-elevated: #211d1d;
-  --text-main: #eee7dc;
-  --text-muted: #b7aca2;
-  --accent-wine: #70212a;
-  --accent-wine-hover: #8d2934;
-  --accent-gold: #c7a86b;
-  --border-subtle: #393031;
-  --ambient-glow: rgba(105, 38, 42, 0.2);
-  --nav-background: rgba(13, 12, 13, 0.88);
-  --section-background: rgba(19, 17, 18, 0.86);
+  --bg-main: #120f0e;
+  --bg-card: #1d1816;
+  --bg-elevated: #28211e;
+  --text-main: #f0e7dc;
+  --text-muted: #c1b4a8;
+  --accent-wine: #783337;
+  --accent-wine-hover: #96504a;
+  --accent-gold: #d4b57a;
+  --border-subtle: #443732;
+  --ambient-glow: rgba(174, 100, 58, 0.23);
+  --nav-background: rgba(18, 15, 14, 0.9);
+  --section-background: rgba(27, 22, 20, 0.88);
 }
 
 body.theme-melancholy {
@@ -152,6 +152,7 @@ body {
   min-height: 100vh;
   background:
     radial-gradient(ellipse at 50% -18rem, var(--ambient-glow), transparent 55%),
+    radial-gradient(ellipse at 8% 28rem, rgba(119, 69, 45, 0.08), transparent 34rem),
     var(--bg-main);
   color: var(--text-main);
   font-family: 'Lora', Georgia, serif;
@@ -1116,8 +1117,8 @@ input[type="text"]:focus {
 
 .modal-content {
   background:
-    radial-gradient(ellipse at top left, rgba(122, 28, 36, 0.16), transparent 48%),
-    linear-gradient(145deg, #211f1d, #151414 78%);
+    radial-gradient(ellipse at top left, rgba(157, 86, 54, 0.18), transparent 48%),
+    linear-gradient(145deg, #2a211d, #171412 78%);
   border: 1px solid rgba(197, 160, 89, 0.75);
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7), inset 0 0 0 4px rgba(197, 160, 89, 0.035);
   max-width: 860px;
@@ -1336,6 +1337,30 @@ input[type="text"]:focus {
 
 .detail-mood em {
   color: var(--accent-gold);
+}
+
+.reading-options > p {
+  max-width: 54rem;
+  margin-bottom: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.reading-options-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.reading-options-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  text-align: center;
+  text-decoration: none;
+  font-size: 0.86rem;
 }
 
 .warning-box {
@@ -2148,6 +2173,10 @@ input[type="text"]:focus {
   .modal-content {
     max-height: 94vh;
     padding: 3.25rem 1rem 1.2rem;
+  }
+
+  .reading-options-actions a {
+    width: 100%;
   }
 
   .detail-layout {
