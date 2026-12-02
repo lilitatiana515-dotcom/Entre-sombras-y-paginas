@@ -11,6 +11,16 @@ const {
     verifyPassword
 } = require('./auth');
 const {
+    MFA_ISSUER,
+    createRecoveryCodes,
+    createTotpSecret,
+    decryptSecret,
+    encryptSecret,
+    hashRecoveryCode,
+    isMfaConfigured,
+    verifyTotp
+} = require('./mfa');
+const {
     createLocalExplanation,
     isValidRecommendationInput,
     rankBooksWithTensorflow
@@ -227,8 +237,24 @@ function usuarioPublico(usuario) {
         id: usuario.id,
         nombre: usuario.nombre,
         email: usuario.email,
-        rol: usuario.rol || 'lector'
+        rol: usuario.rol || 'lector',
+        mfaEnabled: Boolean(usuario.mfa_enabled)
     };
+}
+
+async function verificarFactorMfa(usuario, codigo) {
+    if (!usuario || !usuario.mfa_enabled || typeof codigo !== 'string' || codigo.length > 80) {
+        return false;
+    }
+    if (/^\d{6}$/.test(codigo)) {
+        const secreto = decryptSecret(usuario.mfa_secret_enc);
+        const contador = verifyTotp(secreto, codigo);
+        if (contador === null || contador <= Number(usuario.mfa_last_counter)) return false;
+        const resultado = await authStore.consumeMfaCounter(usuario.id, contador);
+        return resultado.changes === 1;
+    }
+    const hash = hashRecoveryCode(codigo, usuario.id);
+    return authStore.consumeRecoveryCode(usuario.id, hash);
 }
 
 app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
@@ -291,6 +317,21 @@ app.post('/api/auth/login', (req, res, next) => limitarIntentos(req, res, next),
             return res.status(401).json({ error: 'El correo o la contraseña no coinciden.' });
         }
 
+        if (usuario.mfa_enabled) {
+            if (!isMfaConfigured()) {
+                return res.status(503).json({
+                    error: 'El segundo factor está activo, pero el servidor no tiene configurada su clave segura. Contacta con la administración.'
+                });
+            }
+            const challengeToken = createSessionToken();
+            await authStore.createMfaChallenge(
+                hashSessionToken(challengeToken),
+                usuario.id,
+                Date.now() + 5 * 60 * 1000
+            );
+            return res.set('Cache-Control', 'no-store').json({ mfaRequired: true, challengeToken });
+        }
+
         const token = createSessionToken();
         const tokenHash = hashSessionToken(token);
         await authStore.createSession(tokenHash, usuario.id, Date.now() + SESSION_DURATION_MS);
@@ -299,6 +340,159 @@ app.post('/api/auth/login', (req, res, next) => limitarIntentos(req, res, next),
     } catch (error) {
         console.error('Error iniciando sesión:', error.message);
         return res.status(500).json({ error: 'No se pudo iniciar sesión. Inténtalo de nuevo.' });
+    }
+});
+
+app.post('/api/auth/mfa/login', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
+    const challengeHash = hashSessionToken(req.body?.challengeToken);
+    const codigo = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    if (!challengeHash || !codigo || codigo.length > 80) {
+        return res.status(400).json({ error: 'Escribe el código de tu app autenticadora o uno de recuperación.' });
+    }
+    if (!isMfaConfigured()) {
+        return res.status(503).json({ error: 'El segundo factor no está disponible en este servidor.' });
+    }
+
+    try {
+        const desafio = await authStore.findMfaChallenge(challengeHash);
+        if (!desafio || !desafio.mfa_enabled) {
+            return res.status(401).json({ error: 'El código no es válido o el intento venció. Inicia sesión de nuevo.' });
+        }
+        const factorValido = await verificarFactorMfa(desafio, codigo);
+        if (!factorValido) {
+            await authStore.recordMfaChallengeFailure(challengeHash);
+            return res.status(401).json({ error: 'El código no coincide o ya fue utilizado.' });
+        }
+        const desafioConsumido = await authStore.consumeMfaChallenge(challengeHash);
+        if (!desafioConsumido.changes) {
+            return res.status(401).json({ error: 'El intento venció. Inicia sesión de nuevo.' });
+        }
+
+        const token = createSessionToken();
+        const tokenHash = hashSessionToken(token);
+        await authStore.createSession(tokenHash, desafio.id, Date.now() + SESSION_DURATION_MS);
+        setSessionCookie(res, token);
+        return res.json({ usuario: usuarioPublico(desafio) });
+    } catch (error) {
+        console.error('Error verificando el segundo factor:', error.message);
+        return res.status(500).json({ error: 'No se pudo verificar el segundo factor. Inténtalo de nuevo.' });
+    }
+});
+
+app.get('/api/auth/mfa/status', async (req, res) => {
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para consultar la seguridad de tu cuenta.' });
+        const codigos = usuario.mfa_enabled
+            ? await authStore.countMfaRecoveryCodes(usuario.id)
+            : { count: 0 };
+        return res.json({
+            available: isMfaConfigured(),
+            enabled: Boolean(usuario.mfa_enabled),
+            recoveryCodesRemaining: codigos.count
+        });
+    } catch (error) {
+        console.error('Error consultando el estado MFA:', error.message);
+        return res.status(500).json({ error: 'No se pudo consultar la seguridad de tu cuenta.' });
+    }
+});
+
+app.post('/api/auth/mfa/setup', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!password || password.length > 128) {
+        return res.status(400).json({ error: 'Confirma tu contraseña actual para iniciar la configuración.' });
+    }
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para configurar MFA.' });
+        if (!isMfaConfigured()) {
+            return res.status(503).json({ error: 'Falta configurar MFA_ENCRYPTION_KEY en el servidor.' });
+        }
+        const datosMfa = await authStore.getUserMfa(usuario.id);
+        if (!datosMfa || !(await verifyPassword(password, datosMfa.password_hash))) {
+            return res.status(401).json({ error: 'La contraseña actual no coincide.' });
+        }
+        if (datosMfa.mfa_enabled) {
+            return res.status(409).json({ error: 'MFA ya está activo en esta cuenta.' });
+        }
+        const secreto = createTotpSecret();
+        const vence = Date.now() + 10 * 60 * 1000;
+        const guardado = await authStore.saveMfaSetup(usuario.id, encryptSecret(secreto), vence);
+        if (!guardado.changes) return res.status(409).json({ error: 'No se pudo iniciar la configuración MFA.' });
+        return res.set('Cache-Control', 'no-store').json({
+            secret: secreto,
+            expiresAt: vence,
+            issuer: MFA_ISSUER
+        });
+    } catch (error) {
+        console.error('Error iniciando la configuración MFA:', error.message);
+        return res.status(500).json({ error: 'No se pudo iniciar la configuración MFA.' });
+    }
+});
+
+app.post('/api/auth/mfa/enable', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
+    const codigo = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    if (!/^\d{6}$/.test(codigo)) {
+        return res.status(400).json({ error: 'Escribe el código de seis dígitos de tu app.' });
+    }
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para activar MFA.' });
+        if (!isMfaConfigured()) {
+            return res.status(503).json({ error: 'Falta configurar MFA_ENCRYPTION_KEY en el servidor.' });
+        }
+        const datosMfa = await authStore.getUserMfa(usuario.id);
+        if (!datosMfa || datosMfa.mfa_enabled ||
+            !datosMfa.mfa_pending_secret_enc || datosMfa.mfa_pending_expires_at <= Date.now()) {
+            return res.status(400).json({ error: 'La configuración venció. Vuelve a iniciarla.' });
+        }
+        const secreto = decryptSecret(datosMfa.mfa_pending_secret_enc);
+        const contador = verifyTotp(secreto, codigo);
+        if (contador === null) {
+            return res.status(400).json({ error: 'El código no coincide. Revisa la hora del teléfono e inténtalo otra vez.' });
+        }
+        const recoveryCodes = createRecoveryCodes();
+        const hashes = recoveryCodes.map(code => hashRecoveryCode(code, usuario.id));
+        const activado = await authStore.enableMfa(
+            usuario.id,
+            encryptSecret(secreto),
+            contador,
+            hashes,
+            hashSessionToken(getSessionToken(req))
+        );
+        if (!activado) return res.status(409).json({ error: 'MFA ya está activo o la cuenta cambió. Actualiza la página.' });
+        return res.set('Cache-Control', 'no-store').json({ enabled: true, recoveryCodes });
+    } catch (error) {
+        console.error('Error activando MFA:', error.message);
+        return res.status(500).json({ error: 'No se pudo activar MFA. Inténtalo de nuevo.' });
+    }
+});
+
+app.post('/api/auth/mfa/disable', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const codigo = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    if (!password || password.length > 128 || !codigo || codigo.length > 80) {
+        return res.status(400).json({ error: 'Confirma tu contraseña y el código de seguridad.' });
+    }
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para desactivar MFA.' });
+        if (!isMfaConfigured()) return res.status(503).json({ error: 'MFA no está disponible en este servidor.' });
+        const datosMfa = await authStore.getUserMfa(usuario.id);
+        if (!datosMfa?.mfa_enabled || !(await verifyPassword(password, datosMfa.password_hash))) {
+            return res.status(401).json({ error: 'La contraseña o el código no coinciden.' });
+        }
+        if (!(await verificarFactorMfa(datosMfa, codigo))) {
+            return res.status(401).json({ error: 'La contraseña o el código no coinciden.' });
+        }
+        if (!(await authStore.disableMfa(usuario.id))) {
+            return res.status(409).json({ error: 'No se pudo desactivar MFA. Actualiza la página.' });
+        }
+        clearSessionCookie(res);
+        return res.json({ disabled: true });
+    } catch (error) {
+        console.error('Error desactivando MFA:', error.message);
+        return res.status(500).json({ error: 'No se pudo desactivar MFA. Inténtalo de nuevo.' });
     }
 });
 

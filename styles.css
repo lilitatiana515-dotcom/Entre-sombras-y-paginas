@@ -768,9 +768,9 @@ input[type="text"]:focus {
 /* Gamificación */
 .game-wrapper {
   width: 100%;
-  max-width: 850px;
+  max-width: 1100px;
   margin: 0 auto;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   background:
     radial-gradient(ellipse at center, rgba(112, 33, 42, 0.16), transparent 65%),
     linear-gradient(145deg, #1d191a, #111);
@@ -785,7 +785,7 @@ input[type="text"]:focus {
 
 .game-shell {
   width: 100%;
-  max-width: 850px;
+  max-width: 1100px;
   margin: 0 auto;
 }
 
@@ -798,13 +798,13 @@ input[type="text"]:focus {
 }
 
 .game-mode-tab {
-  min-height: 3.2rem;
+  min-height: 3.7rem;
   border: 0;
   border-right: 1px solid rgba(199, 168, 107, 0.22);
   background: transparent;
   color: var(--text-muted);
   font-family: 'Cinzel', serif;
-  font-size: 0.78rem;
+  font-size: clamp(0.82rem, 0.8vw + 0.55rem, 1rem);
   cursor: pointer;
   transition: color 0.2s, background 0.2s;
 }
@@ -835,7 +835,7 @@ input[type="text"]:focus {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(0.8rem, 2.5vw, 1.5rem);
+  padding: clamp(0.9rem, 2.5vw, 1.75rem);
   overflow-y: auto;
   color: var(--text-main);
 }
@@ -856,7 +856,8 @@ input[type="text"]:focus {
 
 .game-instruction {
   margin-bottom: 0.65rem;
-  font-size: 0.78rem;
+  font-size: clamp(0.9rem, 0.65vw + 0.6rem, 1rem);
+  line-height: 1.5;
 }
 
 .oracle-groups {
@@ -868,15 +869,15 @@ input[type="text"]:focus {
 
 .oracle-group {
   min-width: 0;
-  padding: 0.55rem;
+  padding: 0.7rem;
   border: 1px solid rgba(199, 168, 107, 0.24);
   background: rgba(13, 12, 13, 0.78);
 }
 
 .oracle-group h3 {
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.55rem;
   color: var(--accent-gold);
-  font-size: 0.68rem;
+  font-size: clamp(0.82rem, 0.5vw + 0.6rem, 0.95rem);
 }
 
 .oracle-cards,
@@ -889,12 +890,13 @@ input[type="text"]:focus {
 .oracle-card,
 .alchemy-ingredient,
 .tomo-option {
-  min-height: 2.15rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.55rem;
   border: 1px solid rgba(199, 168, 107, 0.32);
   background: rgba(32, 27, 28, 0.92);
   color: var(--text-main);
   font-family: inherit;
-  font-size: 0.68rem;
+  font-size: clamp(0.82rem, 0.45vw + 0.62rem, 0.95rem);
   cursor: pointer;
   transition: transform 0.18s, border-color 0.18s, background 0.18s;
 }
@@ -924,8 +926,9 @@ input[type="text"]:focus {
 }
 
 .game-confirm {
-  padding: 0.55rem 1rem;
-  font-size: 0.78rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 1.1rem;
+  font-size: 0.9rem;
 }
 
 .game-confirm:disabled {
@@ -936,7 +939,7 @@ input[type="text"]:focus {
 
 .alchemy-ingredients {
   display: grid;
-  grid-template-columns: 1fr 7.5rem 1fr;
+  grid-template-columns: 1fr 8rem 1fr;
   align-items: center;
   gap: 0.65rem;
   margin: 0.5rem 0;
@@ -945,13 +948,13 @@ input[type="text"]:focus {
 .alchemy-ingredients h3 {
   margin-bottom: 0.4rem;
   color: var(--accent-gold);
-  font-size: 0.72rem;
+  font-size: 0.9rem;
 }
 
 .alchemy-cauldron {
   position: relative;
-  width: 7.5rem;
-  height: 7.5rem;
+  width: 8rem;
+  height: 8rem;
   border: 1px solid var(--accent-gold);
   border-radius: 50%;
   background:
@@ -998,10 +1001,11 @@ input[type="text"]:focus {
 .tomo-clues p {
   display: grid;
   gap: 0.25rem;
-  padding: 0.55rem;
+  padding: 0.75rem;
   border: 1px solid rgba(199, 168, 107, 0.28);
   background: rgba(13, 12, 13, 0.78);
-  font-size: 0.72rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
 }
 
 .tomo-clues span {
@@ -1563,6 +1567,83 @@ input[type="text"]:focus {
   gap: 0.8rem;
 }
 
+.account-security {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(199, 168, 107, 0.22);
+}
+
+.account-security h3,
+.account-security h4 {
+  margin: 0;
+  color: var(--accent-gold);
+  font-family: 'Cinzel', serif;
+}
+
+.account-security .account-form {
+  margin-top: 0.2rem;
+  padding: 0.9rem;
+  border: 1px solid rgba(199, 168, 107, 0.2);
+  background: rgba(13, 12, 13, 0.48);
+}
+
+.account-security .account-form[hidden],
+.mfa-setup-gate[hidden],
+.mfa-recovery[hidden] {
+  display: none;
+}
+
+.mfa-secret-box {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(199, 168, 107, 0.32);
+  background: #100e0f;
+}
+
+.mfa-secret-box span {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.mfa-secret-box code,
+.mfa-recovery-codes code {
+  color: var(--text-main);
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.account-security-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.mfa-recovery {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.9rem;
+  border: 1px solid rgba(140, 168, 120, 0.52);
+  background: rgba(34, 48, 32, 0.35);
+}
+
+.mfa-recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.mfa-recovery-codes li {
+  padding: 0.25rem 0;
+}
+
 .admin-book-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1852,8 +1933,13 @@ input[type="text"]:focus {
 /* Breakpoints Responsivos */
 @media (max-width: 768px) {
   .game-wrapper {
-    min-height: 36rem;
+    min-height: clamp(38rem, 82vh, 46rem);
     aspect-ratio: auto;
+  }
+
+  .game-container {
+    align-items: flex-start;
+    padding: 1rem;
   }
 
   .game-mode-tabs {
@@ -1861,8 +1947,10 @@ input[type="text"]:focus {
   }
 
   .game-mode-tab {
+    min-height: 3.5rem;
     border-right: 0;
     border-bottom: 1px solid rgba(199, 168, 107, 0.22);
+    font-size: 0.92rem;
   }
 
   .game-mode-tab:last-child {
@@ -1875,18 +1963,51 @@ input[type="text"]:focus {
     grid-template-columns: 1fr;
   }
 
+  .oracle-groups {
+    gap: 0.8rem;
+  }
+
+  .oracle-group h3,
+  .alchemy-ingredients h3 {
+    font-size: 0.95rem;
+  }
+
+  .oracle-card,
+  .alchemy-ingredient,
+  .tomo-option {
+    min-height: 3rem;
+    font-size: 0.92rem;
+  }
+
+  .game-confirm {
+    width: 100%;
+    min-height: 3rem;
+  }
+
   .alchemy-ingredients {
     grid-template-columns: 1fr;
   }
 
   .alchemy-cauldron {
-    width: 6.5rem;
-    height: 6.5rem;
+    width: 7rem;
+    height: 7rem;
+    margin: 0 auto;
+  }
+
+  .alchemy-ingredients > div {
+    width: 100%;
+    max-width: 32rem;
     margin: 0 auto;
   }
 
   .game-result-actions {
     flex-direction: column;
+  }
+
+  .game-result-actions .btn-primary,
+  .game-result-actions .btn-secondary {
+    min-height: 3rem;
+    font-size: 0.9rem;
   }
 
   .admin-book-form {

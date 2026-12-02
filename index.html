@@ -278,6 +278,16 @@
             <button id="forgotPasswordButton" class="account-text-button" type="button">¿Olvidaste tu contraseña?</button>
           </form>
 
+          <form id="mfaLoginForm" class="account-form" hidden>
+            <p>Escribe el código de seis dígitos de tu app autenticadora. También puedes usar un código de recuperación.</p>
+            <div class="form-group">
+              <label for="mfaLoginCode">Código de seguridad</label>
+              <input id="mfaLoginCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="32" required />
+            </div>
+            <button class="btn-primary" type="submit">Verificar y entrar</button>
+            <button id="backToLoginFromMfa" class="account-text-button" type="button">Volver al inicio de sesión</button>
+          </form>
+
           <form id="registerForm" class="account-form" role="tabpanel" aria-labelledby="registerTab" hidden>
             <div class="form-group">
               <label for="registerName">Nombre</label>
@@ -322,6 +332,45 @@
         <div id="accountSignedIn" class="account-signed-in" hidden>
           <p>Hola, <strong id="accountName"></strong>.</p>
           <p id="accountEmail" class="account-email"></p>
+          <section class="account-security" aria-labelledby="mfaTitle">
+            <h3 id="mfaTitle">Seguridad de tu cuenta</h3>
+            <p id="mfaStatusText" class="account-email" role="status" aria-live="polite">Consultando la configuración de seguridad…</p>
+            <div id="mfaSetupGate" class="form-group mfa-setup-gate" hidden>
+              <label for="mfaSetupPassword">Confirma tu contraseña actual</label>
+              <input id="mfaSetupPassword" type="password" autocomplete="current-password" maxlength="128" />
+            </div>
+            <button id="enableMfaButton" class="btn-secondary" type="button" hidden>Configurar app autenticadora</button>
+            <form id="mfaSetupForm" class="account-form" hidden>
+              <p>En tu app autenticadora, agrega una cuenta, elige introducir una clave manualmente y selecciona códigos basados en tiempo (TOTP). Puedes nombrar la cuenta “Entre Sombras y Páginas”. Copia esta clave; es privada y solo se mostrará durante la configuración.</p>
+              <div class="mfa-secret-box"><span>Clave de configuración</span><code id="mfaSecretCode"></code></div>
+              <div class="form-group">
+                <label for="mfaSetupCode">Código de seis dígitos de la app</label>
+                <input id="mfaSetupCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required />
+              </div>
+              <div class="account-security-actions">
+                <button class="btn-primary" type="submit">Activar MFA</button>
+                <button id="cancelMfaSetupButton" class="account-text-button" type="button">Cancelar</button>
+              </div>
+            </form>
+            <div id="mfaRecoveryCodes" class="mfa-recovery" hidden>
+              <h4>Guarda tus códigos de recuperación</h4>
+              <p>Cada código funciona una sola vez. Guárdalos en un lugar seguro; no volverán a aparecer.</p>
+              <ul id="mfaRecoveryCodesList" class="mfa-recovery-codes"></ul>
+              <button id="copyMfaRecoveryCodes" class="btn-secondary" type="button">Copiar códigos</button>
+            </div>
+            <form id="mfaDisableForm" class="account-form" hidden>
+              <h4>Desactivar MFA</h4>
+              <div class="form-group">
+                <label for="mfaDisablePassword">Contraseña</label>
+                <input id="mfaDisablePassword" name="password" type="password" autocomplete="current-password" maxlength="128" required />
+              </div>
+              <div class="form-group">
+                <label for="mfaDisableCode">Código de app o código de recuperación</label>
+                <input id="mfaDisableCode" name="code" type="text" autocomplete="one-time-code" maxlength="32" required />
+              </div>
+              <button class="btn-secondary" type="submit">Desactivar MFA</button>
+            </form>
+          </section>
           <button id="logoutButton" class="btn-secondary" type="button">Cerrar sesión</button>
         </div>
       </div>
