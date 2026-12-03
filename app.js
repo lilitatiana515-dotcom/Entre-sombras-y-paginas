@@ -686,8 +686,6 @@ window.verDetalle = function(id) {
           <p><strong>Efecto</strong><em>${efecto}</em></p>
         </div>
 
-        ${enlacesLecturaHTML}
-
         <section class="detail-section review-section">
           <h3>Opiniones de lectores</h3>
           <p id="reviewSummary" class="review-summary">Cargando opiniones...</p>
@@ -717,6 +715,7 @@ window.verDetalle = function(id) {
             </form>
           ` : `<button class="btn-secondary" type="button" onclick="accountDialog.showModal()">Inicia sesión para opinar</button>`}
         </section>
+        ${enlacesLecturaHTML}
         ${cuentaAutenticada ? "" : `<button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">Guardar en mi estantería</button>`}
       </div>
     </div>

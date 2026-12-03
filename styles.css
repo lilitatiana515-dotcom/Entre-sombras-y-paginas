@@ -2302,6 +2302,7 @@ input[type="text"]:focus {
   width: fit-content;
   min-width: 13rem;
   min-height: 2.8rem;
+  margin-top: 0.9rem;
 }
 
 .footer {
