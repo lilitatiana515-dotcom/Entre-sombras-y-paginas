@@ -749,7 +749,6 @@ window.verDetalle = function(id) {
             </form>
           ` : `<button class="btn-secondary" type="button" onclick="accountDialog.showModal()">Inicia sesión para opinar</button>`}
         </section>
-        ${enlacesLecturaHTML}
         ${cuentaAutenticada ? "" : `<button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">Guardar en mi estantería</button>`}
       </div>
     </div>
