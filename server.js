@@ -1,5 +1,6 @@
 const express = require('express');
 const fs = require('node:fs/promises');
+const crypto = require('node:crypto');
 const path = require('path');
 require('dotenv').config();
 const {
@@ -50,7 +51,8 @@ function limitarIntentos(req, res, siguientes) {
     const ahora = Date.now();
     const esRegistro = ruta.includes('register');
     const esSolicitudRestablecimiento = ruta.endsWith('/forgot-password');
-    const limite = esRegistro ? 10 : esSolicitudRestablecimiento ? 5 : 20;
+    const esConfiguracionMfaCorreo = ruta.includes('/mfa/email/');
+    const limite = esRegistro ? 10 : esSolicitudRestablecimiento || esConfiguracionMfaCorreo ? 5 : 20;
     const ventana = esRegistro ? 60 * 60 * 1000 : 15 * 60 * 1000;
     let intento = intentosPorRuta.get(clave);
     if (!intento || intento.reiniciaEn <= ahora) {
@@ -232,6 +234,26 @@ function esCorreoValido(email) {
         /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+function nombreValido(nombre) {
+    return /^\p{L}\p{M}*(?:[ '\u2019-]\p{L}\p{M}*)*$/u.test(nombre);
+}
+
+function hashCodigoMfaCorreo(userId, code, context = 'setup') {
+    const key = process.env.MFA_ENCRYPTION_KEY;
+    if (!key) throw new Error('La clave MFA no está configurada.');
+    return crypto.createHmac('sha256', key).update(`mfa-email:${userId}:${context}:${code}`).digest('hex');
+}
+
+function compararHashSeguro(expected, actual) {
+    if (typeof expected !== 'string' || typeof actual !== 'string' ||
+        !/^[a-f0-9]{64}$/i.test(expected) || !/^[a-f0-9]{64}$/i.test(actual)) return false;
+    return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(actual, 'hex'));
+}
+
+function crearCodigoMfaCorreo() {
+    return crypto.randomInt(0, 1000000).toString().padStart(6, '0');
+}
+
 function usuarioPublico(usuario) {
     let generosFavoritos = [];
     if (Array.isArray(usuario.generos_favoritos)) {
@@ -254,7 +276,8 @@ function usuarioPublico(usuario) {
         rol: usuario.rol || 'lector',
         generoFavorito: usuario.genero_favorito || generosFavoritos[0] || '',
         generosFavoritos,
-        mfaEnabled: Boolean(usuario.mfa_enabled)
+        mfaEnabled: Boolean(usuario.mfa_enabled),
+        mfaMethod: usuario.mfa_email_enabled ? 'email' : 'totp'
     };
 }
 
@@ -285,8 +308,9 @@ app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, nex
         .map(genero => genero.trim())
         .filter(Boolean))];
 
-    if (nombre.length < 1 || nombre.length > 80) {
-        return res.status(400).json({ error: 'Escribe un nombre de hasta 80 caracteres.' });
+    const nombreNormalizado = nombre.normalize('NFC');
+    if (nombreNormalizado.length < 1 || nombreNormalizado.length > 80 || !nombreValido(nombreNormalizado)) {
+        return res.status(400).json({ error: 'El nombre debe contener solo letras, espacios, apóstrofes o guiones (máximo 80 caracteres).'});
     }
     if (!esCorreoValido(email)) {
         return res.status(400).json({ error: 'Escribe un correo electrónico válido.' });
@@ -312,7 +336,7 @@ app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, nex
         const administrador = process.env.ADMIN_EMAIL &&
             email === String(process.env.ADMIN_EMAIL).trim().toLowerCase();
         const rol = administrador ? 'administrador' : 'lector';
-        const usuario = await authStore.createUser(nombre, email, passwordHash, rol, generosFavoritos);
+        const usuario = await authStore.createUser(nombreNormalizado, email, passwordHash, rol, generosFavoritos);
         const token = createSessionToken();
         const tokenHash = hashSessionToken(token);
         try {
@@ -355,12 +379,40 @@ app.post('/api/auth/login', (req, res, next) => limitarIntentos(req, res, next),
                 });
             }
             const challengeToken = createSessionToken();
-            await authStore.createMfaChallenge(
-                hashSessionToken(challengeToken),
-                usuario.id,
-                Date.now() + 5 * 60 * 1000
-            );
-            return res.set('Cache-Control', 'no-store').json({ mfaRequired: true, challengeToken });
+            const challengeHash = hashSessionToken(challengeToken);
+            const challengeExpiresAt = Date.now() + 5 * 60 * 1000;
+            if (usuario.mfa_email_enabled) {
+                if (!getResendConfiguration()) {
+                    return res.status(503).json({ error: 'El MFA por correo necesita configurar Resend en el servidor.' });
+                }
+                const code = crearCodigoMfaCorreo();
+                await authStore.createMfaChallenge(challengeHash, usuario.id, challengeExpiresAt);
+                await authStore.saveMfaChallengeEmailCode(
+                    challengeHash,
+                    hashCodigoMfaCorreo(usuario.id, code, challengeHash),
+                    challengeExpiresAt
+                );
+                try {
+                    await enviarCorreoResend({
+                        to: usuario.email,
+                        subject: 'Tu código de acceso a Entre Sombras y Páginas',
+                        html: `<p>Tu código para iniciar sesión es <strong>${code}</strong>.</p><p>Vence en cinco minutos. Si no solicitaste el acceso, ignora este mensaje.</p>`,
+                        text: `Tu código para iniciar sesión es ${code}. Vence en cinco minutos. Si no solicitaste el acceso, ignora este mensaje.`
+                    });
+                } catch (error) {
+                    await authStore.deleteMfaChallenge(challengeHash);
+                    console.error('No se pudo enviar el código MFA:', error.message);
+                    return res.status(503).json({ error: 'No pudimos enviar el código al correo de tu cuenta. Inténtalo más tarde.' });
+                }
+                return res.set('Cache-Control', 'no-store').json({
+                    mfaRequired: true,
+                    mfaMethod: 'email',
+                    challengeToken,
+                    message: 'Enviamos un código de acceso al correo asociado a tu cuenta.'
+                });
+            }
+            await authStore.createMfaChallenge(challengeHash, usuario.id, challengeExpiresAt);
+            return res.set('Cache-Control', 'no-store').json({ mfaRequired: true, mfaMethod: 'totp', challengeToken });
         }
 
         const token = createSessionToken();
@@ -378,7 +430,7 @@ app.post('/api/auth/mfa/login', (req, res, next) => limitarIntentos(req, res, ne
     const challengeHash = hashSessionToken(req.body?.challengeToken);
     const codigo = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
     if (!challengeHash || !codigo || codigo.length > 80) {
-        return res.status(400).json({ error: 'Escribe el código de tu app autenticadora o uno de recuperación.' });
+        return res.status(400).json({ error: 'Escribe el código de seguridad o uno de recuperación.' });
     }
     if (!isMfaConfigured()) {
         return res.status(503).json({ error: 'El segundo factor no está disponible en este servidor.' });
@@ -389,7 +441,21 @@ app.post('/api/auth/mfa/login', (req, res, next) => limitarIntentos(req, res, ne
         if (!desafio || !desafio.mfa_enabled) {
             return res.status(401).json({ error: 'El código no es válido o el intento venció. Inicia sesión de nuevo.' });
         }
-        const factorValido = await verificarFactorMfa(desafio, codigo);
+        let factorValido = false;
+        if (desafio.mfa_email_enabled) {
+            if (/^\d{6}$/.test(codigo)) {
+                const hashIngresado = hashCodigoMfaCorreo(desafio.id, codigo, challengeHash);
+                factorValido = desafio.email_code_expires_at > Date.now() &&
+                    compararHashSeguro(desafio.email_code_hash, hashIngresado);
+            } else {
+                factorValido = await authStore.consumeRecoveryCode(
+                    desafio.id,
+                    hashRecoveryCode(codigo, desafio.id)
+                );
+            }
+        } else {
+            factorValido = await verificarFactorMfa(desafio, codigo);
+        }
         if (!factorValido) {
             await authStore.recordMfaChallengeFailure(challengeHash);
             return res.status(401).json({ error: 'El código no coincide o ya fue utilizado.' });
@@ -419,12 +485,101 @@ app.get('/api/auth/mfa/status', async (req, res) => {
             : { count: 0 };
         return res.json({
             available: isMfaConfigured(),
+            emailAvailable: isMfaConfigured() && Boolean(getResendConfiguration()),
             enabled: Boolean(usuario.mfa_enabled),
+            method: usuario.mfa_email_enabled ? 'email' : 'totp',
             recoveryCodesRemaining: codigos.count
         });
     } catch (error) {
         console.error('Error consultando el estado MFA:', error.message);
         return res.status(500).json({ error: 'No se pudo consultar la seguridad de tu cuenta.' });
+    }
+});
+
+app.post('/api/auth/mfa/email/setup', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!password || password.length > 128) {
+        return res.status(400).json({ error: 'Confirma tu contraseña actual para configurar el código por correo.' });
+    }
+    const resend = getResendConfiguration();
+    if (!isMfaConfigured() || !resend) {
+        return res.status(503).json({ error: 'Configura MFA_ENCRYPTION_KEY, RESEND_API_KEY, EMAIL_FROM y APP_BASE_URL en el servidor.' });
+    }
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para configurar MFA.' });
+        const datosMfa = await authStore.getUserMfa(usuario.id);
+        if (!datosMfa || !(await verifyPassword(password, datosMfa.password_hash))) {
+            return res.status(401).json({ error: 'La contraseña actual no coincide.' });
+        }
+        if (datosMfa.mfa_enabled) return res.status(409).json({ error: 'MFA ya está activo en esta cuenta.' });
+        const code = crearCodigoMfaCorreo();
+        const expiresAt = Date.now() + 10 * 60 * 1000;
+        const saved = await authStore.saveEmailMfaSetup(usuario.id, hashCodigoMfaCorreo(usuario.id, code), expiresAt);
+        if (!saved.changes) return res.status(409).json({ error: 'No se pudo iniciar la configuración de MFA.' });
+        try {
+            await enviarCorreoResend({
+                to: usuario.email,
+                subject: 'Confirma el MFA por correo',
+                html: `<p>Tu código para activar la verificación en dos pasos es <strong>${code}</strong>.</p><p>Vence en diez minutos. Si no solicitaste esta configuración, ignora este mensaje.</p>`,
+                text: `Tu código para activar la verificación en dos pasos es ${code}. Vence en diez minutos. Si no solicitaste esta configuración, ignora este mensaje.`
+            });
+        } catch (error) {
+            await authStore.deleteEmailMfaSetup(usuario.id);
+            console.error('No se pudo enviar el código de configuración MFA:', error.message);
+            return res.status(503).json({ error: 'No pudimos enviar el código. Revisa la configuración de correo e inténtalo de nuevo.' });
+        }
+        return res.set('Cache-Control', 'no-store').json({ sent: true });
+    } catch (error) {
+        console.error('Error iniciando MFA por correo:', error.message);
+        return res.status(500).json({ error: 'No se pudo iniciar la configuración MFA.' });
+    }
+});
+
+app.post('/api/auth/mfa/email/enable', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: 'Escribe el código de seis dígitos que enviamos a tu correo.' });
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para activar MFA.' });
+        const pending = await authStore.findEmailMfaSetup(usuario.id);
+        if (!pending) return res.status(400).json({ error: 'El código venció o se agotaron los intentos. Solicita uno nuevo.' });
+        const actualHash = hashCodigoMfaCorreo(usuario.id, code);
+        if (!compararHashSeguro(pending.code_hash, actualHash)) {
+            await authStore.recordEmailMfaSetupFailure(usuario.id);
+            return res.status(401).json({ error: 'El código no coincide. Revisa tu correo e inténtalo otra vez.' });
+        }
+        const recoveryCodes = createRecoveryCodes();
+        const hashes = recoveryCodes.map(value => hashRecoveryCode(value, usuario.id));
+        const enabled = await authStore.enableEmailMfa(
+            usuario.id,
+            hashes,
+            hashSessionToken(getSessionToken(req))
+        );
+        if (!enabled) return res.status(409).json({ error: 'MFA ya está activo o la cuenta cambió. Actualiza la página.' });
+        return res.set('Cache-Control', 'no-store').json({ enabled: true, recoveryCodes });
+    } catch (error) {
+        console.error('Error activando MFA por correo:', error.message);
+        return res.status(500).json({ error: 'No se pudo activar MFA por correo.' });
+    }
+});
+
+app.post('/api/auth/mfa/email/disable', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!password || password.length > 128) return res.status(400).json({ error: 'Confirma tu contraseña actual para desactivar MFA.' });
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para desactivar MFA.' });
+        const datosMfa = await authStore.getUserMfa(usuario.id);
+        if (!datosMfa?.mfa_enabled || !datosMfa.mfa_email_enabled || !(await verifyPassword(password, datosMfa.password_hash))) {
+            return res.status(401).json({ error: 'La contraseña no coincide.' });
+        }
+        if (!(await authStore.disableMfa(usuario.id))) return res.status(409).json({ error: 'No se pudo desactivar MFA. Actualiza la página.' });
+        clearSessionCookie(res);
+        return res.json({ disabled: true });
+    } catch (error) {
+        console.error('Error desactivando MFA por correo:', error.message);
+        return res.status(500).json({ error: 'No se pudo desactivar MFA.' });
     }
 });
 
@@ -576,6 +731,21 @@ function getResendConfiguration() {
     } catch {
         return null;
     }
+}
+
+async function enviarCorreoResend({ to, subject, html, text }) {
+    const resend = getResendConfiguration();
+    if (!resend) throw new Error('Resend no está configurado.');
+    const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${resend.apiKey}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ from: resend.sender, to: [to], subject, html, text }),
+        signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error(`Resend respondió con HTTP ${response.status}.`);
 }
 
 app.post('/api/auth/forgot-password', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
@@ -858,8 +1028,14 @@ app.put('/api/libros/:libroId/resenas', async (req, res) => {
     if (comentario.length < 1 || comentario.length > 600) {
         return res.status(400).json({ error: 'Escribe una reseña de entre 1 y 600 caracteres.' });
     }
+    if (!/\p{L}/u.test(comentario)) {
+        return res.status(400).json({ error: 'La reseña debe incluir texto con al menos una letra; no puede contener solo números o símbolos.' });
+    }
     if (impactoEmocional.length < 1 || impactoEmocional.length > 120) {
         return res.status(400).json({ error: 'Describe el impacto emocional en 1-120 caracteres.' });
+    }
+    if (!/\p{L}/u.test(impactoEmocional)) {
+        return res.status(400).json({ error: 'El impacto emocional debe incluir al menos una letra.' });
     }
     try {
         const usuario = await getCurrentUser(req);

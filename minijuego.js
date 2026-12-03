@@ -401,6 +401,17 @@
     if (modo === "tomo") crearEscenaTomo(contenedor);
   }
 
+  function reiniciarMinijuego() {
+    detenerTimer();
+    state.oracle = { atmosfera: "", trope: "", intensidad: "" };
+    state.timerSeconds = 20;
+    state.tomo = null;
+    state.phaser?.setAura?.("burgundy");
+    if (state.catalogo.length) cambiarModo("oraculo");
+  }
+
+  window.reiniciarMinijuego = reiniciarMinijuego;
+
   class GuardianScene extends Phaser.Scene {
     constructor() {
       super("GuardianScene");

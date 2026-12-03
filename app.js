@@ -3,6 +3,7 @@ let estanteria = JSON.parse(localStorage.getItem("estanteriaESP")) || [];
 let estadosEstanteria = {};
 let cuentaAutenticada = null;
 let generosPreferidosActivos = [];
+let metodoDesafioMfa = "email";
 
 // Referencias DOM
 const gridCatalogo = document.getElementById("gridCatalogo");
@@ -547,6 +548,11 @@ async function cargarResenasLibro(libroId) {
         const puntuacion = Number(document.getElementById("reviewRating").value);
         const comentario = document.getElementById("reviewComment").value;
         const impactoEmocional = document.getElementById("reviewEmotionalImpact").value;
+        if (!/\p{L}/u.test(comentario) || !/\p{L}/u.test(impactoEmocional)) {
+          resumen.textContent = "La reseña y el impacto emocional deben incluir texto con al menos una letra; no pueden contener solo números o símbolos.";
+          resumen.className = "review-summary is-error";
+          return;
+        }
         try {
           const respuestaGuardar = await fetch(`/api/libros/${libroId}/resenas`, {
             method: "PUT",
@@ -1264,11 +1270,13 @@ function mostrarCuenta(usuario) {
     actualizarEstadoMfa();
   } else {
     tokenDesafioMfa = "";
+    metodoDesafioMfa = "email";
     document.getElementById("mfaSetupForm").hidden = true;
     document.getElementById("mfaSetupForm").reset();
-    document.getElementById("mfaSecretCode").textContent = "";
     document.getElementById("mfaSetupPassword").value = "";
     document.getElementById("mfaDisableForm").hidden = true;
+    document.getElementById("mfaEmailDisableForm").hidden = true;
+    document.getElementById("mfaEmailDisablePassword").value = "";
     document.getElementById("mfaRecoveryCodes").hidden = true;
     document.getElementById("mfaRecoveryCodesList").replaceChildren();
     document.getElementById("mfaSetupGate").hidden = true;
@@ -1439,10 +1447,16 @@ async function enviarFormularioCuenta(evento) {
 
     if (datos.mfaRequired) {
       tokenDesafioMfa = datos.challengeToken;
+      metodoDesafioMfa = datos.mfaMethod === "totp" ? "totp" : "email";
       formulario.reset();
       seleccionarFormularioCuenta("mfa");
+      document.getElementById("mfaLoginIntro").textContent = metodoDesafioMfa === "email"
+        ? (datos.message || "Escribe el código de seis dígitos que enviamos a tu correo. También puedes usar un código de recuperación.")
+        : "Escribe el código de seis dígitos de tu app autenticadora. También puedes usar un código de recuperación.";
       document.getElementById("mfaLoginCode").focus();
-      mostrarEstadoCuenta("La contraseña coincide. Confirma el código de seguridad para continuar.", "success");
+      mostrarEstadoCuenta(metodoDesafioMfa === "email"
+        ? "La contraseña coincide. Revisa el correo asociado a tu cuenta."
+        : "La contraseña coincide. Confirma el código de seguridad para continuar.", "success");
       return;
     }
 
@@ -1450,6 +1464,7 @@ async function enviarFormularioCuenta(evento) {
     formulario.reset();
     await cargarEstanteria();
     if (esRegistro) {
+      window.reiniciarMinijuego?.();
       generosPreferidosActivos = generosFavoritos;
       buscador.value = "";
       filtroGenero.value = "Todos";
@@ -1476,6 +1491,17 @@ async function enviarFormularioCuenta(evento) {
 
 loginForm.addEventListener("submit", enviarFormularioCuenta);
 registerForm.addEventListener("submit", enviarFormularioCuenta);
+
+const registerNameInput = document.getElementById("registerName");
+registerNameInput.addEventListener("input", () => {
+  const filtered = registerNameInput.value.replace(/[^\p{L}\p{M} '\u2019-]/gu, "").slice(0, 80);
+  if (filtered !== registerNameInput.value) registerNameInput.value = filtered;
+  const trimmed = filtered.trim();
+  const valid = !trimmed || /^\p{L}\p{M}*(?:[ '\u2019-]\p{L}\p{M}*)*$/u.test(trimmed);
+  registerNameInput.setCustomValidity(filtered && (!trimmed || !valid)
+    ? "Escribe un nombre con letras; puedes usar espacios, apóstrofes o guiones, pero no números."
+    : "");
+});
 
 mfaLoginForm.addEventListener("submit", async evento => {
   evento.preventDefault();
@@ -1530,6 +1556,7 @@ async function actualizarEstadoMfa() {
   const setupGate = document.getElementById("mfaSetupGate");
   const setupForm = document.getElementById("mfaSetupForm");
   const disableForm = document.getElementById("mfaDisableForm");
+  const emailDisableForm = document.getElementById("mfaEmailDisableForm");
   try {
     const respuesta = await fetch("/api/auth/mfa/status");
     const datos = await leerRespuestaCuenta(respuesta);
@@ -1540,22 +1567,29 @@ async function actualizarEstadoMfa() {
       enableButton.hidden = true;
       setupForm.hidden = true;
       disableForm.hidden = true;
+      emailDisableForm.hidden = true;
       return;
     }
     if (datos.enabled) {
-      statusText.textContent = datos.recoveryCodesRemaining > 0
-        ? `MFA está activo. Quedan ${datos.recoveryCodesRemaining} códigos de recuperación.`
-        : "MFA está activo. Ya no quedan códigos de recuperación; conserva acceso a tu app autenticadora.";
+      statusText.textContent = datos.method === "email"
+        ? `MFA está activo: recibirás códigos de acceso en el correo de tu cuenta.${datos.recoveryCodesRemaining > 0 ? ` Quedan ${datos.recoveryCodesRemaining} códigos de recuperación.` : " Ya no quedan códigos de recuperación."}`
+        : (datos.recoveryCodesRemaining > 0
+          ? `MFA está activo con app autenticadora. Quedan ${datos.recoveryCodesRemaining} códigos de recuperación.`
+          : "MFA está activo con app autenticadora. Ya no quedan códigos de recuperación.");
       enableButton.hidden = true;
       setupGate.hidden = true;
       setupForm.hidden = true;
-      disableForm.hidden = false;
+      disableForm.hidden = datos.method === "email";
+      emailDisableForm.hidden = datos.method !== "email";
     } else {
-      statusText.textContent = "MFA está desactivado. Puedes añadir un código de app para proteger tu cuenta.";
-      setupGate.hidden = false;
-      enableButton.hidden = false;
+      statusText.textContent = datos.emailAvailable
+        ? "MFA está desactivado. Puedes proteger tu cuenta con un código de un solo uso enviado a tu correo."
+        : "MFA por correo requiere configurar el envío seguro de correo en el servidor.";
+      setupGate.hidden = !datos.emailAvailable;
+      enableButton.hidden = !datos.emailAvailable;
       setupForm.hidden = true;
       disableForm.hidden = true;
+      emailDisableForm.hidden = true;
     }
   } catch (error) {
     statusText.textContent = error instanceof TypeError
@@ -1565,6 +1599,7 @@ async function actualizarEstadoMfa() {
     setupGate.hidden = true;
     setupForm.hidden = true;
     disableForm.hidden = true;
+    emailDisableForm.hidden = true;
   }
 }
 
@@ -1578,14 +1613,13 @@ document.getElementById("enableMfaButton").addEventListener("click", async event
   }
   boton.disabled = true;
   try {
-    const respuesta = await fetch("/api/auth/mfa/setup", {
+    const respuesta = await fetch("/api/auth/mfa/email/setup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ password })
     });
     const datos = await leerRespuestaCuenta(respuesta);
     if (!respuesta.ok) throw new Error(datos.error || "No se pudo iniciar la configuración.");
-    document.getElementById("mfaSecretCode").textContent = datos.secret;
     document.getElementById("mfaSetupCode").value = "";
     document.getElementById("mfaSetupForm").hidden = false;
     document.getElementById("mfaRecoveryCodes").hidden = true;
@@ -1593,6 +1627,7 @@ document.getElementById("enableMfaButton").addEventListener("click", async event
     document.getElementById("mfaSetupPassword").value = "";
     boton.hidden = true;
     document.getElementById("mfaSetupCode").focus();
+    mostrarEstadoCuenta("Te enviamos el código de configuración al correo de tu cuenta.", "success");
   } catch (error) {
     mostrarEstadoCuenta(error instanceof TypeError
       ? "No pudimos conectar con el servidor. Inténtalo de nuevo."
@@ -1605,10 +1640,8 @@ document.getElementById("enableMfaButton").addEventListener("click", async event
 document.getElementById("cancelMfaSetupButton").addEventListener("click", () => {
   document.getElementById("mfaSetupForm").reset();
   document.getElementById("mfaSetupForm").hidden = true;
-  document.getElementById("mfaSecretCode").textContent = "";
   document.getElementById("mfaSetupPassword").value = "";
-  document.getElementById("mfaSetupGate").hidden = false;
-  document.getElementById("enableMfaButton").hidden = false;
+  actualizarEstadoMfa();
 });
 
 document.getElementById("mfaSetupForm").addEventListener("submit", async evento => {
@@ -1619,7 +1652,7 @@ document.getElementById("mfaSetupForm").addEventListener("submit", async evento 
   boton.textContent = "Activando…";
   mostrarEstadoCuenta("");
   try {
-    const respuesta = await fetch("/api/auth/mfa/enable", {
+    const respuesta = await fetch("/api/auth/mfa/email/enable", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ code: document.getElementById("mfaSetupCode").value })
@@ -1628,7 +1661,6 @@ document.getElementById("mfaSetupForm").addEventListener("submit", async evento 
     if (!respuesta.ok) throw new Error(datos.error || "No se pudo activar MFA.");
     evento.currentTarget.reset();
     evento.currentTarget.hidden = true;
-    document.getElementById("mfaSecretCode").textContent = "";
     const lista = document.getElementById("mfaRecoveryCodesList");
     lista.replaceChildren(...datos.recoveryCodes.map(codigo => {
       const item = document.createElement("li");
@@ -1642,6 +1674,36 @@ document.getElementById("mfaSetupForm").addEventListener("submit", async evento 
     await actualizarEstadoMfa();
     document.getElementById("mfaRecoveryCodes").hidden = false;
     mostrarEstadoCuenta("MFA quedó activo. Guarda ahora los códigos de recuperación; solo se muestran esta vez.", "success");
+  } catch (error) {
+    mostrarEstadoCuenta(error instanceof TypeError
+      ? "No pudimos conectar con el servidor. Inténtalo de nuevo."
+      : error.message, "error");
+  } finally {
+    boton.disabled = false;
+    boton.textContent = textoOriginal;
+  }
+});
+
+document.getElementById("mfaEmailDisableForm").addEventListener("submit", async evento => {
+  evento.preventDefault();
+  const boton = evento.currentTarget.querySelector('button[type="submit"]');
+  const textoOriginal = boton.textContent;
+  boton.disabled = true;
+  boton.textContent = "Desactivando…";
+  mostrarEstadoCuenta("");
+  try {
+    const respuesta = await fetch("/api/auth/mfa/email/disable", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: document.getElementById("mfaEmailDisablePassword").value })
+    });
+    const datos = await leerRespuestaCuenta(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo desactivar MFA.");
+    evento.currentTarget.reset();
+    mostrarCuenta(null);
+    seleccionarFormularioCuenta("inicio");
+    await cargarEstanteria();
+    mostrarEstadoCuenta("MFA se desactivó y cerramos todas las sesiones. Inicia sesión de nuevo.", "success");
   } catch (error) {
     mostrarEstadoCuenta(error instanceof TypeError
       ? "No pudimos conectar con el servidor. Inténtalo de nuevo."

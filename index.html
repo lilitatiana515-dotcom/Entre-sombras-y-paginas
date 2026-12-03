@@ -284,7 +284,7 @@
           </form>
 
           <form id="mfaLoginForm" class="account-form" hidden>
-            <p>Escribe el código de seis dígitos de tu app autenticadora. También puedes usar un código de recuperación.</p>
+            <p id="mfaLoginIntro">Escribe el código de seguridad que enviamos a tu correo. También puedes usar un código de recuperación.</p>
             <div class="form-group">
               <label for="mfaLoginCode">Código de seguridad</label>
               <input id="mfaLoginCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="32" required />
@@ -374,12 +374,11 @@
               <label for="mfaSetupPassword">Confirma tu contraseña actual</label>
               <input id="mfaSetupPassword" type="password" autocomplete="current-password" maxlength="128" />
             </div>
-            <button id="enableMfaButton" class="btn-secondary" type="button" hidden>Configurar app autenticadora</button>
+            <button id="enableMfaButton" class="btn-secondary" type="button" hidden>Configurar código por correo</button>
             <form id="mfaSetupForm" class="account-form" hidden>
-              <p>En tu app autenticadora, agrega una cuenta, elige introducir una clave manualmente y selecciona códigos basados en tiempo (TOTP). Puedes nombrar la cuenta “Entre Sombras y Páginas”. Copia esta clave; es privada y solo se mostrará durante la configuración.</p>
-              <div class="mfa-secret-box"><span>Clave de configuración</span><code id="mfaSecretCode"></code></div>
+              <p>Enviamos un código de seis dígitos al correo asociado a tu cuenta. Escríbelo aquí para activar la verificación en dos pasos. El código vence en diez minutos.</p>
               <div class="form-group">
-                <label for="mfaSetupCode">Código de seis dígitos de la app</label>
+                <label for="mfaSetupCode">Código de seis dígitos del correo</label>
                 <input id="mfaSetupCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required />
               </div>
               <div class="account-security-actions">
@@ -393,6 +392,14 @@
               <ul id="mfaRecoveryCodesList" class="mfa-recovery-codes"></ul>
               <button id="copyMfaRecoveryCodes" class="btn-secondary" type="button">Copiar códigos</button>
             </div>
+            <form id="mfaEmailDisableForm" class="account-form" hidden>
+              <h4>Desactivar MFA por correo</h4>
+              <div class="form-group">
+                <label for="mfaEmailDisablePassword">Confirma tu contraseña</label>
+                <input id="mfaEmailDisablePassword" name="password" type="password" autocomplete="current-password" maxlength="128" required />
+              </div>
+              <button class="btn-secondary" type="submit">Desactivar MFA</button>
+            </form>
             <form id="mfaDisableForm" class="account-form" hidden>
               <h4>Desactivar MFA</h4>
               <div class="form-group">

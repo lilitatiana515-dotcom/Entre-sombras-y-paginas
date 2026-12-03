@@ -65,6 +65,7 @@ function createAuthStore(databasePath) {
       ["generos_favoritos", "TEXT NOT NULL DEFAULT '[]'"],
       ["mfa_secret_enc", "TEXT"],
       ["mfa_enabled", "INTEGER NOT NULL DEFAULT 0"],
+      ["mfa_email_enabled", "INTEGER NOT NULL DEFAULT 0"],
       ["mfa_last_counter", "INTEGER NOT NULL DEFAULT -1"],
       ["mfa_pending_secret_enc", "TEXT"],
       ["mfa_pending_expires_at", "INTEGER"]
@@ -97,10 +98,28 @@ function createAuthStore(databasePath) {
         usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
         expires_at INTEGER NOT NULL,
         attempts INTEGER NOT NULL DEFAULT 0,
+        email_code_hash TEXT,
+        email_code_expires_at INTEGER,
         created_at INTEGER NOT NULL
       )
     `);
+    const columnasDesafioMfa = await all("PRAGMA table_info(desafios_inicio_mfa)");
+    if (!columnasDesafioMfa.some(columna => columna.name === "email_code_hash")) {
+      await run("ALTER TABLE desafios_inicio_mfa ADD COLUMN email_code_hash TEXT");
+    }
+    if (!columnasDesafioMfa.some(columna => columna.name === "email_code_expires_at")) {
+      await run("ALTER TABLE desafios_inicio_mfa ADD COLUMN email_code_expires_at INTEGER");
+    }
     await run("CREATE INDEX IF NOT EXISTS idx_desafios_mfa_expira ON desafios_inicio_mfa(expires_at)");
+    await run(`
+      CREATE TABLE IF NOT EXISTS configuraciones_mfa_correo (
+        usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+        code_hash TEXT NOT NULL,
+        expires_at INTEGER NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+      )
+    `);
     await run(`
       CREATE TABLE IF NOT EXISTS restablecimientos_contrasena (
         usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -165,6 +184,7 @@ function createAuthStore(databasePath) {
     }
     await run("DELETE FROM sesiones WHERE expires_at <= ?", [Date.now()]);
     await run("DELETE FROM desafios_inicio_mfa WHERE expires_at <= ?", [Date.now()]);
+    await run("DELETE FROM configuraciones_mfa_correo WHERE expires_at <= ?", [Date.now()]);
     await run(
       `UPDATE usuarios SET mfa_pending_secret_enc = NULL, mfa_pending_expires_at = NULL
        WHERE mfa_pending_expires_at IS NOT NULL AND mfa_pending_expires_at <= ?`,
@@ -254,14 +274,14 @@ function createAuthStore(databasePath) {
     },
     findUserByEmail(email) {
       return get(
-        `SELECT id, nombre, email, password_hash, rol, genero_favorito, generos_favoritos, mfa_enabled, mfa_secret_enc,
+        `SELECT id, nombre, email, password_hash, rol, genero_favorito, generos_favoritos, mfa_enabled, mfa_email_enabled, mfa_secret_enc,
                 mfa_last_counter FROM usuarios WHERE email = ?`,
         [email]
       );
     },
     getUserMfa(userId) {
       return get(
-        `SELECT id, password_hash, mfa_enabled, mfa_secret_enc, mfa_last_counter,
+        `SELECT id, password_hash, mfa_enabled, mfa_email_enabled, mfa_secret_enc, mfa_last_counter,
                 mfa_pending_secret_enc, mfa_pending_expires_at
          FROM usuarios WHERE id = ?`,
         [userId]
@@ -331,16 +351,67 @@ function createAuthStore(databasePath) {
     async createMfaChallenge(tokenHash, userId, expiresAt) {
       await run("DELETE FROM desafios_inicio_mfa WHERE expires_at <= ?", [Date.now()]);
       return run(
-        "INSERT INTO desafios_inicio_mfa (token_hash, usuario_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
+        `INSERT INTO desafios_inicio_mfa
+         (token_hash, usuario_id, expires_at, email_code_hash, email_code_expires_at, created_at)
+         VALUES (?, ?, ?, NULL, NULL, ?)`,
         [tokenHash, userId, expiresAt, Date.now()]
+      );
+    },
+    saveMfaChallengeEmailCode(tokenHash, codeHash, expiresAt) {
+      return run(
+        `UPDATE desafios_inicio_mfa
+         SET email_code_hash = ?, email_code_expires_at = ?
+         WHERE token_hash = ? AND expires_at > ?`,
+        [codeHash, expiresAt, tokenHash, Date.now()]
+      );
+    },
+    deleteMfaChallenge(tokenHash) {
+      return run("DELETE FROM desafios_inicio_mfa WHERE token_hash = ?", [tokenHash]);
+    },
+    saveEmailMfaSetup(userId, codeHash, expiresAt) {
+      return run(
+        `INSERT INTO configuraciones_mfa_correo (usuario_id, code_hash, expires_at, attempts, created_at)
+         SELECT ?, ?, ?, 0, ? WHERE EXISTS (
+           SELECT 1 FROM usuarios WHERE id = ? AND mfa_enabled = 0
+         )
+         ON CONFLICT(usuario_id) DO UPDATE SET code_hash = excluded.code_hash,
+           expires_at = excluded.expires_at, attempts = 0, created_at = excluded.created_at`,
+        [userId, codeHash, expiresAt, Date.now(), userId]
+      );
+    },
+    deleteEmailMfaSetup(userId) {
+      return run("DELETE FROM configuraciones_mfa_correo WHERE usuario_id = ?", [userId]);
+    },
+    findEmailMfaSetup(userId, now = Date.now()) {
+      return get(
+        `SELECT code_hash, expires_at, attempts FROM configuraciones_mfa_correo
+         WHERE usuario_id = ? AND expires_at > ? AND attempts < 5`,
+        [userId, now]
+      );
+    },
+    async recordEmailMfaSetupFailure(userId) {
+      const result = await run(
+        `UPDATE configuraciones_mfa_correo SET attempts = attempts + 1
+         WHERE usuario_id = ? AND expires_at > ? AND attempts < 5`,
+        [userId, Date.now()]
+      );
+      await run("DELETE FROM configuraciones_mfa_correo WHERE usuario_id = ? AND attempts >= 5", [userId]);
+      return result;
+    },
+    consumeEmailMfaSetup(userId, codeHash) {
+      return run(
+        `DELETE FROM configuraciones_mfa_correo
+         WHERE usuario_id = ? AND code_hash = ? AND expires_at > ? AND attempts < 5`,
+        [userId, codeHash, Date.now()]
       );
     },
     findMfaChallenge(tokenHash, now = Date.now()) {
       return get(
         `SELECT usuarios.id, usuarios.nombre, usuarios.email, usuarios.rol,
                 usuarios.genero_favorito, usuarios.generos_favoritos,
-                desafios_inicio_mfa.attempts, usuarios.mfa_enabled,
-                usuarios.mfa_secret_enc, usuarios.mfa_last_counter
+                desafios_inicio_mfa.attempts, desafios_inicio_mfa.email_code_hash,
+                desafios_inicio_mfa.email_code_expires_at, usuarios.mfa_enabled,
+                usuarios.mfa_email_enabled, usuarios.mfa_secret_enc, usuarios.mfa_last_counter
          FROM desafios_inicio_mfa
          JOIN usuarios ON usuarios.id = desafios_inicio_mfa.usuario_id
          WHERE desafios_inicio_mfa.token_hash = ?
@@ -370,12 +441,50 @@ function createAuthStore(databasePath) {
         [userId]
       );
     },
+    async enableEmailMfa(userId, recoveryHashes, currentSessionHash) {
+      await run("BEGIN IMMEDIATE");
+      try {
+        const setup = await get(
+          "SELECT usuario_id FROM configuraciones_mfa_correo WHERE usuario_id = ? AND expires_at > ? AND attempts < 5",
+          [userId, Date.now()]
+        );
+        if (!setup) {
+          await run("ROLLBACK");
+          return false;
+        }
+        const updated = await run(
+          `UPDATE usuarios SET mfa_enabled = 1, mfa_email_enabled = 1,
+             mfa_secret_enc = NULL, mfa_last_counter = -1,
+             mfa_pending_secret_enc = NULL, mfa_pending_expires_at = NULL
+           WHERE id = ? AND mfa_enabled = 0`,
+          [userId]
+        );
+        if (!updated.changes) {
+          await run("ROLLBACK");
+          return false;
+        }
+        await run("DELETE FROM sesiones WHERE usuario_id = ? AND token_hash != ?", [userId, currentSessionHash]);
+        await run("DELETE FROM codigos_recuperacion_mfa WHERE usuario_id = ?", [userId]);
+        for (const codeHash of recoveryHashes) {
+          await run(
+            "INSERT INTO codigos_recuperacion_mfa (usuario_id, code_hash, created_at) VALUES (?, ?, ?)",
+            [userId, codeHash, Date.now()]
+          );
+        }
+        await run("DELETE FROM configuraciones_mfa_correo WHERE usuario_id = ?", [userId]);
+        await run("COMMIT");
+        return true;
+      } catch (error) {
+        await run("ROLLBACK");
+        throw error;
+      }
+    },
     async disableMfa(userId) {
       await run("BEGIN IMMEDIATE");
       try {
         const updated = await run(
           `UPDATE usuarios
-           SET mfa_secret_enc = NULL, mfa_enabled = 0, mfa_last_counter = -1,
+           SET mfa_secret_enc = NULL, mfa_enabled = 0, mfa_email_enabled = 0, mfa_last_counter = -1,
                mfa_pending_secret_enc = NULL, mfa_pending_expires_at = NULL
            WHERE id = ? AND mfa_enabled = 1`,
           [userId]
@@ -385,6 +494,8 @@ function createAuthStore(databasePath) {
           return false;
         }
         await run("DELETE FROM codigos_recuperacion_mfa WHERE usuario_id = ?", [userId]);
+        await run("DELETE FROM configuraciones_mfa_correo WHERE usuario_id = ?", [userId]);
+        await run("DELETE FROM desafios_inicio_mfa WHERE usuario_id = ?", [userId]);
         await run("DELETE FROM sesiones WHERE usuario_id = ?", [userId]);
         await run("COMMIT");
         return true;
@@ -501,7 +612,8 @@ function createAuthStore(databasePath) {
     async findSessionUser(tokenHash, now = Date.now()) {
       const user = await get(
         `SELECT usuarios.id, usuarios.nombre, usuarios.email, usuarios.rol,
-                usuarios.genero_favorito, usuarios.generos_favoritos
+                usuarios.genero_favorito, usuarios.generos_favoritos,
+                usuarios.mfa_enabled, usuarios.mfa_email_enabled
          FROM sesiones
          JOIN usuarios ON usuarios.id = sesiones.usuario_id
          WHERE sesiones.token_hash = ? AND sesiones.expires_at > ?`,
