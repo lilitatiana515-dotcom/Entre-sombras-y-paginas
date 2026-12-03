@@ -1271,6 +1271,7 @@ function mostrarCuenta(usuario) {
   } else {
     tokenDesafioMfa = "";
     metodoDesafioMfa = "email";
+    window.reiniciarMinijuego?.();
     document.getElementById("mfaSetupForm").hidden = true;
     document.getElementById("mfaSetupForm").reset();
     document.getElementById("mfaSetupPassword").value = "";
