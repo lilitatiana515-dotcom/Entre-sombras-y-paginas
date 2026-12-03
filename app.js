@@ -675,7 +675,10 @@ window.verDetalle = function(id) {
           <div class="detail-tropes">${tropesHTML}</div>
         </section>
 
-        <p class="detail-mood"><strong>Ánimo:</strong> <em>${animo}</em><br><strong>Efecto:</strong> <em>${efecto}</em></p>
+        <div class="detail-mood" aria-label="Perfil emocional">
+          <p><strong>Ánimo</strong><em>${animo}</em></p>
+          <p><strong>Efecto</strong><em>${efecto}</em></p>
+        </div>
 
         ${enlacesLecturaHTML}
 
