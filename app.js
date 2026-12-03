@@ -532,16 +532,22 @@ async function cargarResenasLibro(libroId) {
 
     const formulario = document.getElementById("reviewForm");
     if (formulario) {
+      const botonResena = formulario.querySelector('button[type="submit"]');
+      const ayudaResena = document.getElementById("reviewFormHint");
       if (datos.propia) {
         document.getElementById("reviewRating").value = String(datos.propia.puntuacion);
         document.getElementById("reviewComment").value = datos.propia.comentario;
         document.getElementById("reviewEmotionalImpact").value = datos.propia.impactoEmocional || "";
         document.getElementById("deleteReviewButton").hidden = false;
+        botonResena.textContent = "Actualizar reseña";
+        ayudaResena.textContent = "Ya compartiste tu opinión sobre esta obra. Puedes actualizarla o eliminarla.";
       } else {
         document.getElementById("reviewRating").value = "";
         document.getElementById("reviewComment").value = "";
         document.getElementById("reviewEmotionalImpact").value = "";
         document.getElementById("deleteReviewButton").hidden = true;
+        botonResena.textContent = "Añadir reseña";
+        ayudaResena.textContent = "Comparte tu opinión sobre esta obra.";
       }
       formulario.onsubmit = async evento => {
         evento.preventDefault();
@@ -685,6 +691,7 @@ window.verDetalle = function(id) {
           <div id="reviewList" class="review-list"></div>
           ${cuentaAutenticada ? `
             <form id="reviewForm" class="review-form">
+              <p id="reviewFormHint" class="review-summary" aria-live="polite">Comparte tu opinión sobre esta obra.</p>
               <label for="reviewRating">Tu puntuación</label>
               <select id="reviewRating" required>
                 <option value="">Selecciona...</option>
@@ -700,7 +707,7 @@ window.verDetalle = function(id) {
               <input id="reviewEmotionalImpact" type="text" maxlength="120"
                 placeholder="Por ejemplo: esperanza, tensión o calma" required />
               <div class="review-actions">
-                <button class="btn-primary" type="submit">Guardar reseña</button>
+                <button class="btn-primary" type="submit">Añadir reseña</button>
                 <button id="deleteReviewButton" class="btn-secondary" type="button" hidden>Eliminar reseña</button>
                 <button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">Guardar en mi estantería</button>
               </div>
