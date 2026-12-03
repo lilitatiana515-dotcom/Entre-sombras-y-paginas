@@ -61,6 +61,8 @@ function createAuthStore(databasePath) {
       await run("ALTER TABLE usuarios ADD COLUMN rol TEXT NOT NULL DEFAULT 'lector'");
     }
     const columnasMfa = [
+      ["genero_favorito", "TEXT NOT NULL DEFAULT ''"],
+      ["generos_favoritos", "TEXT NOT NULL DEFAULT '[]'"],
       ["mfa_secret_enc", "TEXT"],
       ["mfa_enabled", "INTEGER NOT NULL DEFAULT 0"],
       ["mfa_last_counter", "INTEGER NOT NULL DEFAULT -1"],
@@ -230,16 +232,29 @@ function createAuthStore(databasePath) {
     deleteCatalogBook(bookId) {
       return run("DELETE FROM catalogo_libros WHERE id = ?", [bookId]);
     },
-    async createUser(nombre, email, passwordHash, role = 'lector') {
+    async createUser(nombre, email, passwordHash, role = 'lector', generosFavoritos = []) {
+      const generos = [...new Set((Array.isArray(generosFavoritos)
+        ? generosFavoritos
+        : typeof generosFavoritos === 'string' ? [generosFavoritos] : [])
+        .filter(genero => typeof genero === 'string')
+        .map(genero => genero.trim())
+        .filter(Boolean))];
       const result = await run(
-        "INSERT INTO usuarios (nombre, email, password_hash, rol) VALUES (?, ?, ?, ?)",
-        [nombre, email, passwordHash, role]
+        "INSERT INTO usuarios (nombre, email, password_hash, rol, genero_favorito, generos_favoritos) VALUES (?, ?, ?, ?, ?, ?)",
+        [nombre, email, passwordHash, role, generos[0] || '', JSON.stringify(generos)]
       );
-      return { id: result.lastID, nombre, email, rol: role };
+      return {
+        id: result.lastID,
+        nombre,
+        email,
+        rol: role,
+        genero_favorito: generos[0] || '',
+        generos_favoritos: JSON.stringify(generos)
+      };
     },
     findUserByEmail(email) {
       return get(
-        `SELECT id, nombre, email, password_hash, rol, mfa_enabled, mfa_secret_enc,
+        `SELECT id, nombre, email, password_hash, rol, genero_favorito, generos_favoritos, mfa_enabled, mfa_secret_enc,
                 mfa_last_counter FROM usuarios WHERE email = ?`,
         [email]
       );
@@ -323,6 +338,7 @@ function createAuthStore(databasePath) {
     findMfaChallenge(tokenHash, now = Date.now()) {
       return get(
         `SELECT usuarios.id, usuarios.nombre, usuarios.email, usuarios.rol,
+                usuarios.genero_favorito, usuarios.generos_favoritos,
                 desafios_inicio_mfa.attempts, usuarios.mfa_enabled,
                 usuarios.mfa_secret_enc, usuarios.mfa_last_counter
          FROM desafios_inicio_mfa
@@ -385,6 +401,9 @@ function createAuthStore(databasePath) {
         "UPDATE usuarios SET rol = ? WHERE id = ?",
         [role, userId]
       );
+    },
+    deleteUser(userId) {
+      return run("DELETE FROM usuarios WHERE id = ?", [userId]);
     },
     getShelf(userId) {
       return all(
@@ -481,7 +500,8 @@ function createAuthStore(databasePath) {
     },
     async findSessionUser(tokenHash, now = Date.now()) {
       const user = await get(
-        `SELECT usuarios.id, usuarios.nombre, usuarios.email, usuarios.rol
+        `SELECT usuarios.id, usuarios.nombre, usuarios.email, usuarios.rol,
+                usuarios.genero_favorito, usuarios.generos_favoritos
          FROM sesiones
          JOIN usuarios ON usuarios.id = sesiones.usuario_id
          WHERE sesiones.token_hash = ? AND sesiones.expires_at > ?`,

@@ -431,6 +431,23 @@ h1, h2, h3, .logo-text {
   gap: 0.5rem;
 }
 
+.preferred-genres-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+  margin: 0.45rem 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border-left: 2px solid var(--accent-gold);
+  background: rgba(199, 168, 107, 0.08);
+}
+
+.preferred-genres-note p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
 .badge-count {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
@@ -1509,6 +1526,56 @@ input[type="text"]:focus {
   box-shadow: 0 0 0 3px rgba(199, 168, 107, 0.1);
 }
 
+.genre-preference-group {
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1px solid var(--border-subtle);
+  background: rgba(16, 14, 15, 0.55);
+}
+
+.genre-preference-group legend {
+  padding: 0 0.3rem;
+  color: var(--text-main);
+  font-size: 0.9rem;
+}
+
+.genre-preference-group > p {
+  margin: 0 0 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.genre-choice-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.45rem;
+}
+
+.genre-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid rgba(199, 168, 107, 0.22);
+  background: rgba(199, 168, 107, 0.045);
+  cursor: pointer;
+}
+
+.genre-choice input {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent-gold);
+}
+
+.genre-choice span {
+  overflow-wrap: anywhere;
+}
+
 .account-form .btn-primary {
   justify-self: start;
 }
@@ -1667,7 +1734,7 @@ input[type="text"]:focus {
 }
 
 .account-visitor-use-cases {
-  margin-bottom: 1rem;
+  margin: 1.25rem 0 0;
 }
 
 .account-visitor-use-cases h3,
@@ -2004,6 +2071,27 @@ input[type="text"]:focus {
 
 .admin-role-control select:disabled {
   opacity: 0.72;
+}
+
+.admin-account-actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.admin-delete-user {
+  border-color: #9c555a;
+  color: #f0c2c2;
+}
+
+.admin-delete-user:hover:not(:disabled) {
+  background: rgba(106, 31, 40, 0.35);
+}
+
+.admin-current-account-note {
+  color: var(--text-muted);
+  font-size: 0.78rem;
 }
 
 .admin-reviews {

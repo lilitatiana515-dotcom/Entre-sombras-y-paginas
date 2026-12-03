@@ -2,6 +2,7 @@ let librosDB = [];
 let estanteria = JSON.parse(localStorage.getItem("estanteriaESP")) || [];
 let estadosEstanteria = {};
 let cuentaAutenticada = null;
+let generosPreferidosActivos = [];
 
 // Referencias DOM
 const gridCatalogo = document.getElementById("gridCatalogo");
@@ -12,6 +13,11 @@ const buscador = document.getElementById("buscador");
 const filtroGenero = document.getElementById("filtroGenero");
 const filtroTrope = document.getElementById("filtroTrope");
 const filtroIntensidad = document.getElementById("filtroIntensidad");
+const registerFavoriteGenres = document.getElementById("registerFavoriteGenres");
+const catalogoSection = document.getElementById("catalogo");
+const showFullCatalogButton = document.getElementById("showFullCatalogButton");
+const preferredGenresNote = document.getElementById("preferredGenresNote");
+const preferredGenresText = document.getElementById("preferredGenresText");
 const estadoRecomendador = document.getElementById("estadoRecomendador");
 const animoActualSelect = document.getElementById("animoActual");
 const animoDeseadoSelect = document.getElementById("animoDeseado");
@@ -214,6 +220,7 @@ async function cargarCatalogo() {
     const respuesta = await fetch("/api/libros");
     if (!respuesta.ok) throw new Error("No se pudo consultar el catálogo.");
     librosDB = await respuesta.json();
+    actualizarFiltroGeneros();
     actualizarFiltroTropes();
     contadorLibros.textContent = `${librosDB.length} obras disponibles`;
     renderizarCatalogo(librosDB);
@@ -331,6 +338,39 @@ function actualizarFiltroTropes() {
   if (tropes.includes(seleccionActual)) filtroTrope.value = seleccionActual;
 }
 
+function actualizarFiltroGeneros() {
+  const generoSeleccionado = filtroGenero.value;
+  const generosFavoritosSeleccionados = new Set(
+    [...registerFavoriteGenres.querySelectorAll('input[name="generosFavoritos"]:checked')]
+      .map(checkbox => checkbox.value)
+  );
+  const generos = [...new Set(librosDB
+    .map(libro => String(libro.genero || "").trim())
+    .filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "es"));
+
+  filtroGenero.replaceChildren(
+    new Option("Todos los géneros", "Todos"),
+    ...generos.map(genero => new Option(genero, genero))
+  );
+  filtroGenero.value = generos.includes(generoSeleccionado) ? generoSeleccionado : "Todos";
+
+  registerFavoriteGenres.replaceChildren(...generos.map((genero, index) => {
+    const etiqueta = document.createElement("label");
+    etiqueta.className = "genre-choice";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.name = "generosFavoritos";
+    checkbox.value = genero;
+    checkbox.id = `registerFavoriteGenre${index}`;
+    checkbox.checked = generosFavoritosSeleccionados.has(genero);
+    const texto = document.createElement("span");
+    texto.textContent = genero;
+    etiqueta.append(checkbox, texto);
+    return etiqueta;
+  }));
+}
+
 // Filtros combinados (con validación segura para tropes)
 function aplicarFiltros() {
   const texto = buscador.value.toLowerCase();
@@ -346,7 +386,9 @@ function aplicarFiltros() {
       libro.autor.toLowerCase().includes(texto) ||
       coincideTropes;
 
-    const coincideGenero = genero === "Todos" || libro.genero === genero;
+    const coincideGenero = genero === "Todos"
+      ? (!generosPreferidosActivos.length || generosPreferidosActivos.includes(libro.genero))
+      : libro.genero === genero;
     const coincideTrope = trope === "todos" ||
       tropes.some(item => item.toLocaleLowerCase() === trope);
     const coincideIntensidad = intensidad === "Todos" || libro.intensidad === Number(intensidad);
@@ -358,7 +400,11 @@ function aplicarFiltros() {
 }
 
 buscador.addEventListener("input", aplicarFiltros);
-filtroGenero.addEventListener("change", aplicarFiltros);
+filtroGenero.addEventListener("change", () => {
+  generosPreferidosActivos = [];
+  preferredGenresNote.hidden = true;
+  aplicarFiltros();
+});
 filtroTrope.addEventListener("change", aplicarFiltros);
 filtroIntensidad.addEventListener("change", aplicarFiltros);
 filtroEstanteria?.addEventListener("change", actualizarEstanteria);
@@ -378,6 +424,8 @@ document.getElementById("formRecomendador").addEventListener("submit", async (e)
   boton.textContent = "Consultando la brújula...";
   formulario.setAttribute("aria-busy", "true");
   contenedor.replaceChildren();
+  catalogoSection.hidden = false;
+  showFullCatalogButton.hidden = true;
   estadoRecomendador.hidden = true;
 
   try {
@@ -408,6 +456,8 @@ document.getElementById("formRecomendador").addEventListener("submit", async (e)
 
     contenedor.innerHTML = tarjetas.join("");
     if (tarjetas.length) {
+      catalogoSection.hidden = true;
+      showFullCatalogButton.hidden = false;
       aplicarTema(temasPorAnimoFinal[estadoDeseado] || null);
     }
     if (datos.fuente === "gemini") {
@@ -420,6 +470,8 @@ document.getElementById("formRecomendador").addEventListener("submit", async (e)
     }
   } catch (error) {
     console.error("Error al generar recomendaciones:", error);
+    catalogoSection.hidden = false;
+    showFullCatalogButton.hidden = true;
     estadoRecomendador.textContent = error instanceof TypeError
       ? "No pudimos conectar con el servidor. Comprueba que esté iniciado e inténtalo de nuevo."
       : error.message;
@@ -788,14 +840,22 @@ async function cargarUsuariosAdministrativos() {
             <span>${escaparHTML(usuario.email)}</span>
             <small>Cuenta ${usuario.id} · Registro: ${escaparHTML(fechaRegistro)}</small>
           </div>
-          <label class="admin-role-control">
-            <span>Rol</span>
-            <select data-user-role data-user-id="${usuario.id}" data-current-role="${escaparHTML(usuario.rol)}"
-              aria-label="Rol de ${escaparHTML(usuario.nombre)}"
-              ${esCuentaActual ? "disabled title='Tu rol de administrador está protegido'" : ""}>
-              ${opcionesRol}
-            </select>
-          </label>
+          <div class="admin-account-actions">
+            <label class="admin-role-control">
+              <span>Rol</span>
+              <select data-user-role data-user-id="${usuario.id}" data-current-role="${escaparHTML(usuario.rol)}"
+                aria-label="Rol de ${escaparHTML(usuario.nombre)}"
+                ${esCuentaActual ? "disabled title='Tu rol de administrador está protegido'" : ""}>
+                ${opcionesRol}
+              </select>
+            </label>
+            ${esCuentaActual
+              ? `<span class="admin-current-account-note">Cuenta actual protegida</span>`
+              : `<button class="btn-secondary admin-delete-user" type="button" data-delete-user
+                  data-user-id="${usuario.id}" data-user-email="${escaparHTML(usuario.email)}">
+                  Eliminar cuenta
+                </button>`}
+          </div>
         </article>
       `;
     }).join("");
@@ -860,6 +920,31 @@ adminUsersList.addEventListener("change", async evento => {
   } catch (error) {
     await cargarUsuariosAdministrativos();
     mostrarEstadoUsuariosAdmin(error.message, "error");
+  }
+});
+
+adminUsersList.addEventListener("click", async evento => {
+  const boton = evento.target.closest("[data-delete-user]");
+  if (!boton) return;
+  const usuarioId = Number(boton.dataset.userId);
+  const email = boton.dataset.userEmail;
+  const confirmado = window.confirm(
+    `¿Eliminar la cuenta ${email}? También se borrarán su estantería, reseñas y sesiones.`
+  );
+  if (!confirmado) return;
+
+  boton.disabled = true;
+  mostrarEstadoUsuariosAdmin("Eliminando la cuenta...");
+  try {
+    const respuesta = await fetch(`/api/admin/usuarios/${usuarioId}`, { method: "DELETE" });
+    const datos = await leerRespuestaJSON(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo eliminar la cuenta.");
+    await Promise.all([cargarUsuariosAdministrativos(), cargarResenasAdministrativas()]);
+    mostrarEstadoUsuariosAdmin(`La cuenta ${email} y sus datos asociados se eliminaron.`, "success");
+  } catch (error) {
+    mostrarEstadoUsuariosAdmin(error.message, "error");
+  } finally {
+    if (boton.isConnected) boton.disabled = false;
   }
 });
 
@@ -1213,28 +1298,67 @@ accountDialog.addEventListener("close", () => {
   accountNavLink.focus();
 });
 accountDialog.addEventListener("click", evento => {
-  const enlaceAccion = evento.target instanceof Element
-    ? evento.target.closest("[data-account-action]")
-    : null;
-  if (enlaceAccion) {
-    const destinoId = enlaceAccion.getAttribute("href")?.slice(1);
-    const destino = destinoId ? document.getElementById(destinoId) : null;
-    if (destino) {
-      evento.preventDefault();
-      accountDialog.addEventListener("close", () => {
-        window.history.pushState(null, "", `#${destino.id}`);
-        window.requestAnimationFrame(() => {
-          destino.scrollIntoView({ behavior: "smooth", block: "center" });
-          if (destino.matches("input, select, textarea, button, a[href]")) {
-            destino.focus({ preventScroll: true });
-          }
-        });
-      }, { once: true });
-      accountDialog.close();
-      return;
-    }
-  }
   if (evento.target === accountDialog) accountDialog.close();
+});
+
+function navegarAElemento(destino, hash = `#${destino.id}`) {
+  if (destino.closest("#catalogo")) {
+    catalogoSection.hidden = false;
+    showFullCatalogButton.hidden = true;
+  }
+
+  const desplazar = () => {
+    if (window.location.hash !== hash) window.history.pushState(null, "", hash);
+    window.requestAnimationFrame(() => {
+      const esControl = destino.matches("input, select, textarea, button, a[href]");
+      destino.scrollIntoView({ behavior: "smooth", block: esControl ? "center" : "start" });
+      if (esControl) destino.focus({ preventScroll: true });
+    });
+  };
+
+  document.getElementById("navLinks").classList.remove("open");
+  if (accountDialog.open) {
+    accountDialog.addEventListener("close", desplazar, { once: true });
+    accountDialog.close();
+  } else {
+    desplazar();
+  }
+}
+
+document.addEventListener("click", evento => {
+  const enlace = evento.target instanceof Element
+    ? evento.target.closest('a[href^="#"]')
+    : null;
+  if (!enlace) return;
+
+  const hash = enlace.getAttribute("href");
+  if (!hash || hash.includes("?")) return;
+  let destinoId;
+  try {
+    destinoId = decodeURIComponent(hash.slice(1));
+  } catch {
+    return;
+  }
+  const destino = destinoId ? document.getElementById(destinoId) : null;
+  if (!destino) return;
+
+  evento.preventDefault();
+  navegarAElemento(destino, hash);
+});
+
+showFullCatalogButton.addEventListener("click", () => {
+  generosPreferidosActivos = [];
+  filtroGenero.value = "Todos";
+  preferredGenresNote.hidden = true;
+  aplicarFiltros();
+  navegarAElemento(catalogoSection, "#catalogo");
+});
+
+document.getElementById("showAllGenresButton").addEventListener("click", () => {
+  generosPreferidosActivos = [];
+  filtroGenero.value = "Todos";
+  preferredGenresNote.hidden = true;
+  aplicarFiltros();
 });
 
 function seleccionarFormularioCuenta(modo) {
@@ -1287,17 +1411,28 @@ async function enviarFormularioCuenta(evento) {
   evento.preventDefault();
   const formulario = evento.currentTarget;
   const esRegistro = formulario === registerForm;
+  const formData = new FormData(formulario);
+  const generosFavoritos = esRegistro
+    ? [...new Set(formData.getAll("generosFavoritos").filter(Boolean))]
+    : [];
+  if (esRegistro && !generosFavoritos.length) {
+    mostrarEstadoCuenta("Selecciona al menos un género favorito.", "error");
+    registerFavoriteGenres.querySelector('input[name="generosFavoritos"]')?.focus();
+    return;
+  }
   const boton = formulario.querySelector('button[type="submit"]');
   const textoOriginal = boton.textContent;
   boton.disabled = true;
   boton.textContent = esRegistro ? "Creando cuenta..." : "Iniciando sesión...";
   mostrarEstadoCuenta("");
+  const datosFormulario = Object.fromEntries(formData);
+  if (esRegistro) datosFormulario.generosFavoritos = generosFavoritos;
 
   try {
     const respuesta = await fetch(esRegistro ? "/api/auth/register" : "/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.fromEntries(new FormData(formulario)))
+      body: JSON.stringify(datosFormulario)
     });
     const datos = await leerRespuestaCuenta(respuesta);
     if (!respuesta.ok) throw new Error(datos.error || "No se pudo completar la solicitud.");
@@ -1314,6 +1449,17 @@ async function enviarFormularioCuenta(evento) {
     mostrarCuenta(datos.usuario);
     formulario.reset();
     await cargarEstanteria();
+    if (esRegistro) {
+      generosPreferidosActivos = generosFavoritos;
+      buscador.value = "";
+      filtroGenero.value = "Todos";
+      filtroTrope.value = "Todos";
+      filtroIntensidad.value = "Todos";
+      preferredGenresText.textContent = `Mostrando libros de tus géneros favoritos: ${generosFavoritos.join(", ")}.`;
+      preferredGenresNote.hidden = false;
+      aplicarFiltros();
+      navegarAElemento(catalogoSection, "#catalogo");
+    }
   } catch (error) {
     console.error("Error en el acceso a la cuenta:", error);
     mostrarEstadoCuenta(

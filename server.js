@@ -233,11 +233,27 @@ function esCorreoValido(email) {
 }
 
 function usuarioPublico(usuario) {
+    let generosFavoritos = [];
+    if (Array.isArray(usuario.generos_favoritos)) {
+        generosFavoritos = usuario.generos_favoritos;
+    } else if (typeof usuario.generos_favoritos === 'string') {
+        try {
+            const parsed = JSON.parse(usuario.generos_favoritos);
+            if (Array.isArray(parsed)) generosFavoritos = parsed;
+        } catch {
+            generosFavoritos = [];
+        }
+    }
+    if (!generosFavoritos.length && usuario.genero_favorito) {
+        generosFavoritos = [usuario.genero_favorito];
+    }
     return {
         id: usuario.id,
         nombre: usuario.nombre,
         email: usuario.email,
         rol: usuario.rol || 'lector',
+        generoFavorito: usuario.genero_favorito || generosFavoritos[0] || '',
+        generosFavoritos,
         mfaEnabled: Boolean(usuario.mfa_enabled)
     };
 }
@@ -261,6 +277,13 @@ app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, nex
     const nombre = typeof req.body?.nombre === 'string' ? req.body.nombre.trim() : '';
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const generosFavoritosEntrada = Array.isArray(req.body?.generosFavoritos)
+        ? req.body.generosFavoritos
+        : typeof req.body?.generoFavorito === 'string' ? [req.body.generoFavorito] : [];
+    const generosFavoritos = [...new Set(generosFavoritosEntrada
+        .filter(genero => typeof genero === 'string')
+        .map(genero => genero.trim())
+        .filter(Boolean))];
 
     if (nombre.length < 1 || nombre.length > 80) {
         return res.status(400).json({ error: 'Escribe un nombre de hasta 80 caracteres.' });
@@ -271,8 +294,16 @@ app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, nex
     if (password.length < 8 || password.length > 128) {
         return res.status(400).json({ error: 'La contraseña debe tener entre 8 y 128 caracteres.' });
     }
-
+    if (!generosFavoritos.length || generosFavoritos.length > 10) {
+        return res.status(400).json({ error: 'Selecciona entre uno y diez géneros favoritos.' });
+    }
     try {
+        const generosDisponibles = new Set((await authStore.getCatalog())
+            .map(libro => String(libro.genero || '').trim())
+            .filter(Boolean));
+        if (generosFavoritos.some(genero => !generosDisponibles.has(genero))) {
+            return res.status(400).json({ error: 'Escoge los géneros favoritos de la lista.' });
+        }
         if (await authStore.findUserByEmail(email)) {
             return res.status(409).json({ error: 'Ya existe una cuenta con ese correo.' });
         }
@@ -281,7 +312,7 @@ app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, nex
         const administrador = process.env.ADMIN_EMAIL &&
             email === String(process.env.ADMIN_EMAIL).trim().toLowerCase();
         const rol = administrador ? 'administrador' : 'lector';
-        const usuario = await authStore.createUser(nombre, email, passwordHash, rol);
+        const usuario = await authStore.createUser(nombre, email, passwordHash, rol, generosFavoritos);
         const token = createSessionToken();
         const tokenHash = hashSessionToken(token);
         try {
@@ -667,6 +698,29 @@ app.put('/api/admin/usuarios/:usuarioId/rol', async (req, res) => {
     } catch (error) {
         console.error('Error cambiando el rol:', error.message);
         return res.status(500).json({ error: 'No se pudo actualizar el rol.' });
+    }
+});
+
+app.delete('/api/admin/usuarios/:usuarioId', async (req, res) => {
+    const usuarioId = Number(req.params.usuarioId);
+    if (!Number.isInteger(usuarioId) || usuarioId < 1) {
+        return res.status(400).json({ error: 'El identificador de usuario no es válido.' });
+    }
+
+    try {
+        const administrador = await requiereRol(req, res, ['administrador']);
+        if (!administrador) return;
+        if (usuarioId === administrador.id) {
+            return res.status(400).json({ error: 'No puedes eliminar la cuenta de administrador que estás usando.' });
+        }
+        const resultado = await authStore.deleteUser(usuarioId);
+        if (!resultado.changes) {
+            return res.status(404).json({ error: 'La cuenta no existe.' });
+        }
+        return res.json({ usuarioId, deleted: true });
+    } catch (error) {
+        console.error('Error eliminando una cuenta:', error.message);
+        return res.status(500).json({ error: 'No se pudo eliminar la cuenta.' });
     }
 });
 

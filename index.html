@@ -90,6 +90,7 @@
 
       <p id="estadoRecomendador" class="recommender-status" role="status" aria-live="polite" hidden></p>
       <div id="resultadoRecomendador" class="grid-libros mt-2"></div>
+      <button id="showFullCatalogButton" class="btn-secondary" type="button" hidden>Explorar el catálogo completo</button>
     </div>
   </section>
 
@@ -100,6 +101,10 @@
         <h2 class="section-title">Catálogo Literario</h2>
         <span id="contadorLibros" class="badge-count">Cargando obras...</span>
       </div>
+        <div id="preferredGenresNote" class="preferred-genres-note" hidden>
+          <p id="preferredGenresText" role="status" aria-live="polite"></p>
+          <button id="showAllGenresButton" class="account-text-button" type="button">Mostrar todos los géneros</button>
+        </div>
       
       <div class="filtros-bar">
         <input type="text" id="buscador" placeholder="Buscar por título, autor o trope..." />
@@ -260,15 +265,6 @@
         <p id="accountStatus" class="account-status" role="status" aria-live="polite" hidden></p>
 
         <div id="accountForms">
-          <section class="account-visitor-use-cases" aria-labelledby="visitorUseCasesTitle">
-            <h3 id="visitorUseCasesTitle">Como visitante</h3>
-            <p>Antes de iniciar sesión puedes explorar el catálogo, filtrar lecturas y consultar las fichas.</p>
-            <div class="visitor-use-case-links">
-              <a href="#catalogo" data-account-action>Explorar libros</a>
-              <a href="#animoActual" data-account-action>Filtrar por ánimo</a>
-              <a href="#filtroGenero" data-account-action>Filtrar por género</a>
-            </div>
-          </section>
           <div class="account-tabs" role="tablist" aria-label="Acceso a tu cuenta">
             <button id="loginTab" class="account-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="loginForm" tabindex="0">Iniciar sesión</button>
             <button id="registerTab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="registerForm" tabindex="-1">Crear cuenta</button>
@@ -307,12 +303,27 @@
               <label for="registerEmail">Correo electrónico</label>
               <input id="registerEmail" name="email" type="email" autocomplete="email" maxlength="254" required />
             </div>
+            <fieldset class="form-group genre-preference-group">
+              <legend>¿Qué géneros te gustan? Puedes escoger varios.</legend>
+              <p>Te mostraremos libros de esos géneros al terminar el registro.</p>
+              <div id="registerFavoriteGenres" class="genre-choice-list"></div>
+            </fieldset>
             <div class="form-group">
               <label for="registerPassword">Contraseña (mínimo 8 caracteres)</label>
               <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
             </div>
             <button class="btn-primary" type="submit">Crear mi cuenta</button>
           </form>
+
+          <section class="account-visitor-use-cases" aria-labelledby="visitorUseCasesTitle">
+            <h3 id="visitorUseCasesTitle">Como visitante</h3>
+            <p>Antes de iniciar sesión puedes explorar el catálogo, filtrar lecturas y consultar las fichas.</p>
+            <div class="visitor-use-case-links">
+              <a href="#catalogo" data-account-action>Explorar libros</a>
+              <a href="#animoActual" data-account-action>Filtrar por ánimo</a>
+              <a href="#filtroGenero" data-account-action>Filtrar por género</a>
+            </div>
+          </section>
 
           <form id="forgotPasswordForm" class="account-form" hidden>
             <p>Escribe el correo de tu cuenta. Si existe, te enviaremos un enlace privado para crear una contraseña nueva.</p>
