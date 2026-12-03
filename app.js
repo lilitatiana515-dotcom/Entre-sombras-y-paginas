@@ -605,10 +605,18 @@ window.verDetalle = function(id) {
     .filter(Boolean)
     .map(trope => `<span class="trope-pill">${escaparHTML(trope)}</span>`)
     .join("") || `<span class="detail-empty">Sin información disponible</span>`;
+  const etiquetasEmocionalesHTML = valor => {
+    const etiquetas = (Array.isArray(valor) ? valor : String(valor || "").split(/[,;|]/))
+      .map(etiqueta => String(etiqueta).trim())
+      .filter(Boolean);
+    return etiquetas.length
+      ? etiquetas.map(etiqueta => `<span>${escaparHTML(etiqueta)}</span>`).join("")
+      : `<span class="detail-emotion-tag is-empty">Sin especificar</span>`;
+  };
   const titulo = escaparHTML(libro.titulo);
   const inicial = escaparHTML(libro.titulo.trim().charAt(0) || "?");
-  const animo = escaparHTML(libro.animo || "No especificado");
-  const efecto = escaparHTML(libro.efecto || "No especificado");
+  const animoTagsHTML = etiquetasEmocionalesHTML(libro.animo);
+  const efectoTagsHTML = etiquetasEmocionalesHTML(libro.efecto);
   const ritmo = escaparHTML(libro.ritmo || "No especificado");
   const anio = escaparHTML(libro.anio || "No especificado");
   const intensidad = Number(libro.intensidad);
@@ -620,11 +628,23 @@ window.verDetalle = function(id) {
   const enlacesLecturaHTML = `
     <section class="detail-section reading-options" aria-labelledby="readingOptionsTitle">
       <h3 id="readingOptionsTitle">Opciones para leer</h3>
-      <p>Busca préstamo o lectura digital en Open Library, y revisa vistas previas u otras opciones en Google Books. La disponibilidad depende de la edición y el país.</p>
-      <div class="reading-options-actions">
-        <a class="btn-secondary" href="https://openlibrary.org/search?q=${consultaLectura}" target="_blank" rel="noopener noreferrer">Buscar en Open Library</a>
-        <a class="btn-secondary" href="https://books.google.com/books?q=${consultaLectura}" target="_blank" rel="noopener noreferrer">Ver opciones en Google Books</a>
+      <div class="reading-options-grid">
+        <a class="reading-option-card" href="https://openlibrary.org/search?q=${consultaLectura}" target="_blank" rel="noopener noreferrer">
+          <span class="reading-option-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5h6a3 3 0 0 1 3 3v11a3 3 0 0 0-3-3h-6z"/><path d="M20.5 5.5h-5a3 3 0 0 0-3 3v11a3 3 0 0 1 3-3h5z"/><path d="M6.5 8.5h3M6.5 11h3m5-2.5h3m-3 2.5h3"/></svg>
+          </span>
+          <span class="reading-option-copy"><strong>Open Library</strong><small>Busca préstamo o lectura digital</small></span>
+          <span class="reading-option-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="reading-option-card" href="https://books.google.com/books?q=${consultaLectura}" target="_blank" rel="noopener noreferrer">
+          <span class="reading-option-icon reading-option-icon--preview" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h9a3 3 0 0 1 3 3v8H7a3 3 0 0 0-3 3z"/><path d="M16 9h1a3 3 0 0 1 3 3v7h-9a3 3 0 0 0-3 1"/><path d="M7 9h5m-5 3h5"/></svg>
+          </span>
+          <span class="reading-option-copy"><strong>Google Books</strong><small>Explora vistas previas y ediciones</small></span>
+          <span class="reading-option-arrow" aria-hidden="true">↗</span>
+        </a>
       </div>
+      <p class="reading-options-note">La disponibilidad depende de la edición y el país.</p>
     </section>
   `;
 
@@ -665,16 +685,12 @@ window.verDetalle = function(id) {
           </div>
         </div>
 
-        <div class="warning-box">
-          <h3>Advertencias de contenido</h3>
-          <p>${escaparHTML(libro.advertencias || "Sin advertencias registradas.")}</p>
-          <small>Lista orientativa; puede variar según la edición y no es exhaustiva.</small>
-        </div>
-
         <section class="detail-section">
           <h3>Sobre la historia</h3>
           <p class="detail-synopsis" id="modalSinopsis">${escaparHTML(libro.sinopsis || "Sin sinopsis disponible.")}</p>
         </section>
+
+        ${enlacesLecturaHTML}
 
         <section class="detail-section">
           <h3>Temas y tropes</h3>
@@ -682,8 +698,26 @@ window.verDetalle = function(id) {
         </section>
 
         <div class="detail-mood" aria-label="Perfil emocional">
-          <p><strong>Ánimo</strong><em>${animo}</em></p>
-          <p><strong>Efecto</strong><em>${efecto}</em></p>
+          <div class="detail-mood-card detail-mood-card--state">
+            <div class="detail-mood-heading">
+              <span class="detail-mood-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.7 15.5A8.6 8.6 0 0 1 8.5 3.3 8.7 8.7 0 1 0 20.7 15.5Z"/><path d="m16 4 .4 1.2 1.2.4-1.2.4-.4 1.2-.4-1.2-1.2-.4 1.2-.4z"/></svg></span>
+              <strong>Ánimo</strong>
+            </div>
+            <div class="detail-mood-tags">${animoTagsHTML}</div>
+          </div>
+          <div class="detail-mood-card detail-mood-card--effect">
+            <div class="detail-mood-heading">
+              <span class="detail-mood-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.7 6.3L20 11l-6.3 1.7L12 19l-1.7-6.3L4 11l6.3-1.7z"/><path d="m19 3 .6 2.1L22 6l-2.4.7L19 9l-.6-2.3L16 6l2.4-.9z"/></svg></span>
+              <strong>Efecto</strong>
+            </div>
+            <div class="detail-mood-tags">${efectoTagsHTML}</div>
+          </div>
+        </div>
+
+        <div class="warning-box">
+          <h3>Advertencias de contenido</h3>
+          <p>${escaparHTML(libro.advertencias || "Sin advertencias registradas.")}</p>
+          <small>Lista orientativa; puede variar según la edición y no es exhaustiva.</small>
         </div>
 
         <section class="detail-section review-section">
