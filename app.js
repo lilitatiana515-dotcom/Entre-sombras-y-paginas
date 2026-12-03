@@ -665,6 +665,12 @@ window.verDetalle = function(id) {
           </div>
         </div>
 
+        <div class="warning-box">
+          <h3>Advertencias de contenido</h3>
+          <p>${escaparHTML(libro.advertencias || "Sin advertencias registradas.")}</p>
+          <small>Lista orientativa; puede variar según la edición y no es exhaustiva.</small>
+        </div>
+
         <section class="detail-section">
           <h3>Sobre la historia</h3>
           <p class="detail-synopsis" id="modalSinopsis">${escaparHTML(libro.sinopsis || "Sin sinopsis disponible.")}</p>
@@ -681,12 +687,6 @@ window.verDetalle = function(id) {
         </div>
 
         ${enlacesLecturaHTML}
-
-        <div class="warning-box">
-          <h3>Advertencias de contenido</h3>
-          <p>${escaparHTML(libro.advertencias || "Sin advertencias registradas.")}</p>
-          <small>Lista orientativa; puede variar según la edición y no es exhaustiva.</small>
-        </div>
 
         <section class="detail-section review-section">
           <h3>Opiniones de lectores</h3>
