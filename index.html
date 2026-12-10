@@ -326,7 +326,7 @@
           </section>
 
           <form id="forgotPasswordForm" class="account-form" hidden>
-            <p>Escribe el correo de tu cuenta. Si existe, te enviaremos un enlace privado para crear una contraseña nueva.</p>
+            <p>Escribe el correo de tu cuenta. Si existe, recibirás un enlace privado para crear una contraseña nueva. En desarrollo local, aparecerá aquí un enlace de prueba.</p>
             <div class="form-group">
               <label for="forgotPasswordEmail">Correo electrónico</label>
               <input id="forgotPasswordEmail" name="email" type="email" autocomplete="email" maxlength="254" required />
@@ -432,6 +432,8 @@
       <p>Entre Sombras y Páginas &copy; 2026 — Catálogo Literario & Bienestar Emocional</p>
     </div>
   </footer>
+
+  <div id="appToast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
   <script src="app.js"></script>

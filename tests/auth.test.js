@@ -52,7 +52,11 @@ test("account sessions persist across database reopen and expire", async t => {
     id: user.id,
     nombre: "Lectora de prueba",
     email: "lectora@example.com",
-    rol: "lector"
+    rol: "lector",
+    genero_favorito: "",
+    generos_favoritos: "[]",
+    mfa_enabled: 0,
+    mfa_email_enabled: 0
   });
   assert.equal(await store.findSessionUser(tokenHash, expiry + 1), null);
 });

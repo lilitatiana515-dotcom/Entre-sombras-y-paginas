@@ -75,6 +75,10 @@ function createAuthStore(databasePath) {
         await run(`ALTER TABLE usuarios ADD COLUMN ${name} ${definition}`);
       }
     }
+    if (!columnasUsuario.some(columna => columna.name === 'supabase_uid')) {
+      await run("ALTER TABLE usuarios ADD COLUMN supabase_uid TEXT");
+    }
+    await run("CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_supabase_uid ON usuarios(supabase_uid) WHERE supabase_uid IS NOT NULL");
     await run(`
       CREATE TABLE IF NOT EXISTS sesiones (
         token_hash TEXT PRIMARY KEY,
@@ -274,14 +278,21 @@ function createAuthStore(databasePath) {
     },
     findUserByEmail(email) {
       return get(
-        `SELECT id, nombre, email, password_hash, rol, genero_favorito, generos_favoritos, mfa_enabled, mfa_email_enabled, mfa_secret_enc,
+        `SELECT id, nombre, email, password_hash, rol, genero_favorito, generos_favoritos, supabase_uid, mfa_enabled, mfa_email_enabled, mfa_secret_enc,
                 mfa_last_counter FROM usuarios WHERE email = ?`,
         [email]
       );
     },
+    async linkSupabaseUser(userId, supabaseUid) {
+      const existing = await get("SELECT id FROM usuarios WHERE supabase_uid = ?", [supabaseUid]);
+      if (existing && existing.id !== userId) {
+        throw new Error('Esta identidad de Supabase ya está vinculada a otra cuenta local.');
+      }
+      return run("UPDATE usuarios SET supabase_uid = ? WHERE id = ?", [supabaseUid, userId]);
+    },
     getUserMfa(userId) {
       return get(
-        `SELECT id, password_hash, mfa_enabled, mfa_email_enabled, mfa_secret_enc, mfa_last_counter,
+        `SELECT id, email, supabase_uid, password_hash, mfa_enabled, mfa_email_enabled, mfa_secret_enc, mfa_last_counter,
                 mfa_pending_secret_enc, mfa_pending_expires_at
          FROM usuarios WHERE id = ?`,
         [userId]
@@ -627,6 +638,9 @@ function createAuthStore(databasePath) {
     deleteSession(tokenHash) {
       return run("DELETE FROM sesiones WHERE token_hash = ?", [tokenHash]);
     },
+    deleteUserSessions(userId) {
+      return run("DELETE FROM sesiones WHERE usuario_id = ?", [userId]);
+    },
     createPasswordReset(userId, tokenHash, expiresAt) {
       return run(
         `INSERT INTO restablecimientos_contrasena (usuario_id, token_hash, expires_at, created_at)
@@ -636,6 +650,12 @@ function createAuthStore(databasePath) {
                        expires_at = excluded.expires_at,
                        created_at = excluded.created_at`,
         [userId, tokenHash, expiresAt, Date.now()]
+      );
+    },
+    deletePasswordReset(userId, tokenHash) {
+      return run(
+        "DELETE FROM restablecimientos_contrasena WHERE usuario_id = ? AND token_hash = ?",
+        [userId, tokenHash]
       );
     },
     async consumePasswordReset(tokenHash, passwordHash, now = Date.now()) {

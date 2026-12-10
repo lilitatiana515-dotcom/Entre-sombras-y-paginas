@@ -4,6 +4,9 @@ let estadosEstanteria = {};
 let cuentaAutenticada = null;
 let generosPreferidosActivos = [];
 let metodoDesafioMfa = "email";
+let fichaLibroActualId = null;
+let appToastTimer = null;
+let restablecimientoUsaSupabase = false;
 
 // Referencias DOM
 const gridCatalogo = document.getElementById("gridCatalogo");
@@ -25,6 +28,7 @@ const animoDeseadoSelect = document.getElementById("animoDeseado");
 const accountForms = document.getElementById("accountForms");
 const accountSignedIn = document.getElementById("accountSignedIn");
 const accountStatus = document.getElementById("accountStatus");
+const appToast = document.getElementById("appToast");
 const accountNavLink = document.getElementById("accountNavLink");
 const accountDialog = document.getElementById("accountDialog");
 const closeAccountDialog = document.getElementById("closeAccountDialog");
@@ -328,15 +332,36 @@ function obtenerTropes(libro) {
     : [];
 }
 
+function normalizarTextoBusqueda(valor) {
+  return String(valor ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("es")
+    .trim();
+}
+
 function actualizarFiltroTropes() {
   const seleccionActual = filtroTrope.value;
-  const tropes = [...new Set(librosDB.flatMap(obtenerTropes))]
-    .sort((a, b) => a.localeCompare(b, "es"));
+  const tropesPorClave = new Map();
+
+  for (const trope of librosDB.flatMap(obtenerTropes)) {
+    const clave = normalizarTextoBusqueda(trope);
+    if (!tropesPorClave.has(clave)) {
+      const etiqueta = trope.charAt(0).toLocaleUpperCase("es") + trope.slice(1);
+      tropesPorClave.set(clave, etiqueta);
+    }
+  }
+
+  const tropes = [...tropesPorClave.entries()]
+    .sort(([, a], [, b]) => a.localeCompare(b, "es", { sensitivity: "base" }));
   filtroTrope.replaceChildren(
     new Option("Todos los tropes", "Todos"),
-    ...tropes.map(trope => new Option(trope, trope))
+    ...tropes.map(([clave, etiqueta]) => new Option(etiqueta, clave))
   );
-  if (tropes.includes(seleccionActual)) filtroTrope.value = seleccionActual;
+  if (seleccionActual !== "Todos") {
+    const claveSeleccionada = normalizarTextoBusqueda(seleccionActual);
+    filtroTrope.value = tropesPorClave.has(claveSeleccionada) ? claveSeleccionada : "Todos";
+  }
 }
 
 function actualizarFiltroGeneros() {
@@ -374,24 +399,24 @@ function actualizarFiltroGeneros() {
 
 // Filtros combinados (con validación segura para tropes)
 function aplicarFiltros() {
-  const texto = buscador.value.toLowerCase();
+  const texto = normalizarTextoBusqueda(buscador.value);
   const genero = filtroGenero.value;
-  const trope = filtroTrope.value.toLocaleLowerCase();
+  const trope = filtroTrope.value;
   const intensidad = filtroIntensidad.value;
 
   const filtrados = librosDB.filter(libro => {
     const tropes = obtenerTropes(libro);
-    const coincideTropes = tropes.some(item => item.toLowerCase().includes(texto));
+    const coincideTropes = tropes.some(item => normalizarTextoBusqueda(item).includes(texto));
     const coincideTexto =
-      libro.titulo.toLowerCase().includes(texto) ||
-      libro.autor.toLowerCase().includes(texto) ||
+      normalizarTextoBusqueda(libro.titulo).includes(texto) ||
+      normalizarTextoBusqueda(libro.autor).includes(texto) ||
       coincideTropes;
 
     const coincideGenero = genero === "Todos"
       ? (!generosPreferidosActivos.length || generosPreferidosActivos.includes(libro.genero))
       : libro.genero === genero;
-    const coincideTrope = trope === "todos" ||
-      tropes.some(item => item.toLocaleLowerCase() === trope);
+    const coincideTrope = trope === "Todos" ||
+      tropes.some(item => normalizarTextoBusqueda(item) === trope);
     const coincideIntensidad = intensidad === "Todos" || libro.intensidad === Number(intensidad);
     
     return coincideTexto && coincideGenero && coincideTrope && coincideIntensidad;
@@ -501,6 +526,7 @@ function cerrarFichaLibro() {
   modalLibro.classList.remove("active");
   modalLibro.setAttribute("aria-hidden", "true");
   document.body.style.overflow = overflowBodyPrevio;
+  fichaLibroActualId = null;
 
   if (elementoConFocoPrevio instanceof HTMLElement) {
     elementoConFocoPrevio.focus();
@@ -600,6 +626,7 @@ window.verDetalle = function(id) {
     console.error(`No se encontró el libro con id ${id}.`);
     return;
   }
+  fichaLibroActualId = id;
 
   const tropesHTML = obtenerTropes(libro)
     .filter(Boolean)
@@ -744,12 +771,12 @@ window.verDetalle = function(id) {
               <div class="review-actions">
                 <button class="btn-primary" type="submit">Añadir reseña</button>
                 <button id="deleteReviewButton" class="btn-secondary" type="button" hidden>Eliminar reseña</button>
-                <button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">Guardar en mi estantería</button>
+                <button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">${estanteria.includes(libro.id) ? "✓ En mi estantería" : "Guardar en mi estantería"}</button>
               </div>
             </form>
-          ` : `<button class="btn-secondary" type="button" onclick="accountDialog.showModal()">Inicia sesión para opinar</button>`}
+          ` : `<button class="btn-secondary" type="button" onclick="abrirCuenta()">Inicia sesión para opinar</button>`}
         </section>
-        ${cuentaAutenticada ? "" : `<button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">Guardar en mi estantería</button>`}
+        ${cuentaAutenticada ? "" : `<button class="btn-primary detail-save" type="button" onclick="guardarEstanteria(${libro.id})">${estanteria.includes(libro.id) ? "✓ Guardado en este equipo" : "Guardar en mi estantería"}</button>`}
       </div>
     </div>
   `;
@@ -1134,6 +1161,7 @@ async function cargarEstanteria() {
 window.guardarEstanteria = async function(id) {
   if (cuentaAutenticada) {
     try {
+      const yaEstabaGuardado = estanteria.includes(id);
       const respuesta = await fetch(`/api/estanteria/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -1142,27 +1170,49 @@ window.guardarEstanteria = async function(id) {
       const datos = await leerRespuestaJSON(respuesta);
       if (!respuesta.ok) throw new Error(datos.error || "No se pudo guardar el libro.");
       await cargarEstanteria();
+      actualizarBotonesGuardar(id, true);
+      mostrarNotificacion(yaEstabaGuardado
+        ? "Este libro ya está en tu estantería."
+        : "Libro guardado en Mi Estantería.");
     } catch (error) {
       console.error("Error guardando en la estantería:", error);
-      accountStatus.textContent = error.message;
-      accountStatus.className = "account-status is-error";
-      accountStatus.hidden = false;
-      if (accountDialog && !accountDialog.open) accountDialog.showModal();
+      mostrarNotificacion(error.message, "error");
     }
     return;
   }
 
+  const yaEstabaGuardado = estanteria.includes(id);
   if (!estanteria.includes(id)) {
     estanteria.push(id);
     estadosEstanteria[String(id)] = "por_leer";
     localStorage.setItem("estanteriaESP", JSON.stringify(estanteria));
     actualizarEstanteria();
   }
-  accountStatus.textContent = "Inicia sesión para guardar tu estantería de forma permanente.";
-  accountStatus.className = "account-status";
-  accountStatus.hidden = false;
-  if (accountDialog && !accountDialog.open) accountDialog.showModal();
+  actualizarBotonesGuardar(id, false);
+  mostrarEstadoCuenta(yaEstabaGuardado
+    ? "Este libro ya estaba guardado en este equipo. Inicia sesión para sincronizarlo."
+    : "Libro guardado en este equipo. Inicia sesión para sincronizarlo entre tus dispositivos.", "success");
+  abrirCuenta();
 };
+
+function actualizarBotonesGuardar(id, permanente) {
+  document.querySelectorAll(`.detail-save[onclick="guardarEstanteria(${id})"]`).forEach(boton => {
+    boton.textContent = permanente ? "✓ En mi estantería" : "✓ Guardado en este equipo";
+    boton.classList.add("is-saved");
+    boton.setAttribute("aria-label", permanente
+      ? "Libro guardado en Mi Estantería"
+      : "Libro guardado en este equipo");
+  });
+}
+
+function mostrarNotificacion(mensaje, tipo = "success") {
+  if (!appToast) return;
+  window.clearTimeout(appToastTimer);
+  appToast.textContent = mensaje;
+  appToast.className = `app-toast is-${tipo}`;
+  appToast.hidden = false;
+  appToastTimer = window.setTimeout(() => { appToast.hidden = true; }, 3600);
+}
 
 window.cambiarEstadoEstanteria = async function(id, estado) {
   estadosEstanteria[String(id)] = estado;
@@ -1238,6 +1288,22 @@ function mostrarEstadoCuenta(mensaje, tipo = "") {
   accountStatus.textContent = mensaje;
   accountStatus.className = `account-status${tipo ? ` is-${tipo}` : ""}`;
   accountStatus.hidden = !mensaje;
+}
+
+function abrirCuenta() {
+  if (!accountDialog.open) accountDialog.showModal();
+  accountNavLink.setAttribute("aria-expanded", "true");
+}
+
+function refrescarFichaTrasAcceso() {
+  if (!fichaLibroActualId || !modalLibro.classList.contains("active")) return;
+  const libroId = fichaLibroActualId;
+  if (accountDialog.open) accountDialog.close();
+  window.verDetalle(libroId);
+  // El botón que abrió el acceso se reemplazó al actualizar la ficha.
+  elementoConFocoPrevio = accountNavLink;
+  document.getElementById("reviewRating")?.focus();
+  mostrarNotificacion("Sesión iniciada. Ya puedes dejar tu opinión.");
 }
 
 function mostrarCasosDeUsoRol(rol) {
@@ -1329,8 +1395,7 @@ function mostrarCuenta(usuario) {
 
 accountNavLink.addEventListener("click", () => {
   document.getElementById("navLinks").classList.remove("open");
-  if (!accountDialog.open) accountDialog.showModal();
-  accountNavLink.setAttribute("aria-expanded", "true");
+  abrirCuenta();
 });
 
 closeAccountDialog.addEventListener("click", () => accountDialog.close());
@@ -1488,6 +1553,13 @@ async function enviarFormularioCuenta(evento) {
     const datos = await leerRespuestaCuenta(respuesta);
     if (!respuesta.ok) throw new Error(datos.error || "No se pudo completar la solicitud.");
 
+    if (datos.confirmationRequired) {
+      formulario.reset();
+      seleccionarFormularioCuenta("inicio");
+      mostrarEstadoCuenta(datos.mensaje || "Revisa tu correo y confirma la cuenta antes de iniciar sesión.", "success");
+      return;
+    }
+
     if (datos.mfaRequired) {
       tokenDesafioMfa = datos.challengeToken;
       metodoDesafioMfa = datos.mfaMethod === "totp" ? "totp" : "email";
@@ -1506,6 +1578,10 @@ async function enviarFormularioCuenta(evento) {
     mostrarCuenta(datos.usuario);
     formulario.reset();
     await cargarEstanteria();
+    if (!esRegistro) {
+      window.reiniciarMinijuego?.();
+      refrescarFichaTrasAcceso();
+    }
     if (esRegistro) {
       window.reiniciarMinijuego?.();
       generosPreferidosActivos = generosFavoritos;
@@ -1540,7 +1616,7 @@ registerNameInput.addEventListener("input", () => {
   const filtered = registerNameInput.value.replace(/[^\p{L}\p{M} '\u2019-]/gu, "").slice(0, 80);
   if (filtered !== registerNameInput.value) registerNameInput.value = filtered;
   const trimmed = filtered.trim();
-  const valid = !trimmed || /^\p{L}\p{M}*(?:[ '\u2019-]\p{L}\p{M}*)*$/u.test(trimmed);
+  const valid = !trimmed || /^\p{L}\p{M}*(?:[ '\u2019-]?\p{L}\p{M}*)*$/u.test(trimmed);
   registerNameInput.setCustomValidity(filtered && (!trimmed || !valid)
     ? "Escribe un nombre con letras; puedes usar espacios, apóstrofes o guiones, pero no números."
     : "");
@@ -1573,6 +1649,8 @@ mfaLoginForm.addEventListener("submit", async evento => {
     mfaLoginForm.reset();
     mostrarCuenta(datos.usuario);
     await cargarEstanteria();
+    window.reiniciarMinijuego?.();
+    refrescarFichaTrasAcceso();
   } catch (error) {
     mostrarEstadoCuenta(
       error instanceof TypeError
@@ -1818,6 +1896,13 @@ forgotPasswordForm.addEventListener("submit", async evento => {
     const datos = await leerRespuestaCuenta(respuesta);
     if (!respuesta.ok) throw new Error(datos.error || "No se pudo enviar la solicitud.");
     mostrarEstadoCuenta(datos.mensaje, "success");
+    if (datos.enlaceLocal) {
+      const enlaceLocal = document.createElement("a");
+      enlaceLocal.href = datos.enlaceLocal;
+      enlaceLocal.className = "account-recovery-local-link";
+      enlaceLocal.textContent = "Abrir enlace de recuperación local";
+      accountStatus.append(document.createElement("br"), enlaceLocal);
+    }
     forgotPasswordForm.reset();
   } catch (error) {
     console.error("Error solicitando la recuperación de contraseña:", error);
@@ -1853,13 +1938,15 @@ passwordResetForm.addEventListener("submit", async evento => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         token: document.getElementById("passwordResetToken").value,
-        password: nueva
+        password: nueva,
+        ...(restablecimientoUsaSupabase ? { proveedor: "supabase" } : {})
       })
     });
     const datos = await leerRespuestaCuenta(respuesta);
     if (!respuesta.ok) throw new Error(datos.error || "No se pudo cambiar la contraseña.");
 
     tokenRestablecimiento = "";
+    restablecimientoUsaSupabase = false;
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
     passwordResetForm.reset();
     mostrarCuenta(null);
@@ -1882,7 +1969,7 @@ passwordResetForm.addEventListener("submit", async evento => {
 
 async function cargarCuenta() {
   try {
-    const respuesta = await fetch("/api/auth/me");
+    const respuesta = await fetch("/api/auth/me", { cache: "no-store" });
     const datos = await leerRespuestaCuenta(respuesta);
     if (!respuesta.ok) throw new Error(datos.error || "No se pudo consultar la sesión.");
     mostrarCuenta(datos.usuario);
@@ -1927,11 +2014,38 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
 const parametrosRestablecimiento = window.location.hash.startsWith("#restablecer?")
   ? new URLSearchParams(window.location.hash.slice(window.location.hash.indexOf("?") + 1))
   : null;
+const parametrosSupabaseAuth = new URLSearchParams(window.location.hash.slice(1));
+const tipoSupabaseAuth = parametrosSupabaseAuth.get("type");
+const tokenSupabaseAuth = parametrosSupabaseAuth.get("access_token") || "";
+const errorSupabaseAuth = parametrosSupabaseAuth.get("error_code") || parametrosSupabaseAuth.get("error");
 tokenRestablecimiento = parametrosRestablecimiento?.get("token") || "";
-if (tokenRestablecimiento) {
+if (errorSupabaseAuth) {
+  const descripcion = parametrosSupabaseAuth.get("error_description") || "";
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  abrirCuenta();
+  seleccionarFormularioCuenta("inicio");
+  mostrarEstadoCuenta(
+    descripcion.toLowerCase().includes("expired")
+      ? "El enlace venció o ya se utilizó. Solicita uno nuevo e inténtalo otra vez."
+      : "No se pudo validar el enlace de Supabase. Solicita uno nuevo o vuelve a intentarlo.",
+    "error"
+  );
+} else if (tipoSupabaseAuth === "recovery" && tokenSupabaseAuth) {
+  tokenRestablecimiento = tokenSupabaseAuth;
+  restablecimientoUsaSupabase = true;
   document.getElementById("passwordResetToken").value = tokenRestablecimiento;
-  accountDialog.showModal();
-  accountNavLink.setAttribute("aria-expanded", "true");
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  abrirCuenta();
+  seleccionarFormularioCuenta("restablecer");
+} else if (tipoSupabaseAuth === "signup" && tokenSupabaseAuth) {
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  window.setTimeout(() => window.reiniciarMinijuego?.(), 0);
+  abrirCuenta();
+  seleccionarFormularioCuenta("inicio");
+  mostrarEstadoCuenta("Correo confirmado. Ya puedes iniciar sesión con tu cuenta.", "success");
+} else if (tokenRestablecimiento) {
+  document.getElementById("passwordResetToken").value = tokenRestablecimiento;
+  abrirCuenta();
   seleccionarFormularioCuenta("restablecer");
 }
 

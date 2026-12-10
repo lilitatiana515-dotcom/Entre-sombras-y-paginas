@@ -1785,6 +1785,43 @@ input[type="text"]:focus {
   border-left-color: #8ca878;
 }
 
+.account-status a {
+  display: inline-block;
+  margin-top: 0.55rem;
+  color: var(--accent-gold);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.app-toast {
+  position: fixed;
+  z-index: 2000;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  width: max-content;
+  max-width: min(30rem, calc(100vw - 2.5rem));
+  padding: 0.9rem 1.15rem;
+  border: 1px solid rgba(140, 168, 120, 0.7);
+  border-radius: 4px;
+  background: #171415;
+  color: var(--text-main);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+
+.app-toast[hidden] {
+  display: none;
+}
+
+.app-toast.is-error {
+  border-color: #c75b5b;
+  color: #e2b5b5;
+}
+
+.detail-save.is-saved {
+  border-color: #8ca878;
+  color: #c4d6b7;
+}
+
 .shelf-toolbar {
   display: flex;
   align-items: center;
@@ -2597,6 +2634,60 @@ input[type="text"]:focus {
 }
 
 @media (max-width: 600px) {
+  .account-dialog {
+    width: calc(100vw - 0.75rem);
+    max-width: calc(100vw - 0.75rem);
+    max-height: calc(100dvh - 0.75rem);
+  }
+
+  .account-dialog-content {
+    padding: 1rem;
+  }
+
+  .account-dialog-content .section-title {
+    padding-right: 2.5rem;
+    font-size: clamp(1.35rem, 7vw, 1.8rem);
+  }
+
+  .account-tabs {
+    gap: 0.2rem;
+  }
+
+  .account-tab {
+    flex: 1 1 0;
+    padding: 0.65rem 0.35rem;
+    font-size: 0.82rem;
+  }
+
+  .account-form .btn-primary,
+  .account-form .btn-secondary,
+  #accountSignedIn > .btn-secondary {
+    width: 100%;
+    min-width: 0;
+    justify-self: stretch;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .account-profile-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .visitor-use-case-links {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .app-toast {
+    right: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    left: 0.75rem;
+    width: auto;
+    max-width: none;
+  }
+
   .hero {
     padding: 3.6rem 0;
   }

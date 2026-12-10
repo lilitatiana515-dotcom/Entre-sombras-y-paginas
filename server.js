@@ -29,6 +29,9 @@ const {
 
 const app = express();
 const COOKIE_NAME = 'entre_sombras_session';
+// Render termina TLS en su proxy y envía la IP del visitante en X-Forwarded-For.
+// Confiar en un salto permite distinguir visitantes y emitir cookies seguras.
+app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
 const authDatabasePath = process.env.AUTH_DATABASE_PATH
     ? path.resolve(__dirname, process.env.AUTH_DATABASE_PATH)
     : path.join(__dirname, 'database.db');
@@ -47,24 +50,78 @@ const intentosPorRuta = new Map();
 function limitarIntentos(req, res, siguientes) {
     if (process.env.NODE_ENV === 'test') return siguientes();
     const ruta = req.path;
-    const clave = `${req.ip}:${ruta}`;
     const ahora = Date.now();
     const esRegistro = ruta.includes('register');
     const esSolicitudRestablecimiento = ruta.endsWith('/forgot-password');
     const esConfiguracionMfaCorreo = ruta.includes('/mfa/email/');
-    const limite = esRegistro ? 10 : esSolicitudRestablecimiento || esConfiguracionMfaCorreo ? 5 : 20;
-    const ventana = esRegistro ? 60 * 60 * 1000 : 15 * 60 * 1000;
-    let intento = intentosPorRuta.get(clave);
-    if (!intento || intento.reiniciaEn <= ahora) {
-        intento = { cantidad: 0, reiniciaEn: ahora + ventana };
+    const esDesafioMfa = ruta.endsWith('/mfa/login');
+    const esRestablecimiento = ruta.endsWith('/reset-password');
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const identidad = typeof req.body?.email === 'string'
+        ? `email:${req.body.email.trim().toLowerCase()}`
+        : typeof req.body?.challengeToken === 'string'
+            ? `desafio:${req.body.challengeToken}`
+            : typeof req.body?.token === 'string'
+                ? `restablecimiento:${req.body.token}`
+                : hashSessionToken(getSessionToken(req))
+                    ? `sesion:${hashSessionToken(getSessionToken(req))}`
+                    : 'anonima';
+    const identidadHash = crypto.createHash('sha256').update(identidad).digest('hex').slice(0, 20);
+    const politica = esRegistro
+        ? { identidad: 10, ip: 100, ventana: 60 * 60 * 1000 }
+        : esSolicitudRestablecimiento
+            ? { identidad: 5, ip: 60, ventana: 15 * 60 * 1000 }
+            : esConfiguracionMfaCorreo
+                ? { identidad: 8, ip: 60, ventana: 15 * 60 * 1000 }
+                : esDesafioMfa
+                    ? { identidad: 10, ip: 120, ventana: 15 * 60 * 1000 }
+                    : esRestablecimiento
+                        ? { identidad: 10, ip: 120, ventana: 15 * 60 * 1000 }
+                        : { identidad: 10, ip: 120, ventana: 15 * 60 * 1000 };
+    const contadores = [
+        { clave: `ip:${ip}:${ruta}`, limite: politica.ip, tipo: 'ip' },
+        { clave: `identidad:${ip}:${ruta}:${identidadHash}`, limite: politica.identidad, tipo: 'identidad' }
+    ];
+    for (const [claveGuardada, intentoGuardado] of intentosPorRuta) {
+        if (intentoGuardado.reiniciaEn <= ahora && intentoGuardado.pendientes === 0) {
+            intentosPorRuta.delete(claveGuardada);
+        }
     }
-    intento.cantidad += 1;
-    intentosPorRuta.set(clave, intento);
-    if (intento.cantidad > limite) {
+    for (const contador of contadores) {
+        let intento = intentosPorRuta.get(contador.clave);
+        if (!intento || intento.reiniciaEn <= ahora) {
+            intento = { cantidad: 0, pendientes: 0, reiniciaEn: ahora + politica.ventana };
+            intentosPorRuta.set(contador.clave, intento);
+        }
+        contador.intento = intento;
+    }
+    const bloqueados = contadores.filter(contador =>
+        contador.intento.cantidad + contador.intento.pendientes >= contador.limite
+    );
+    if (bloqueados.length) {
+        const reinicioMasTardio = Math.max(...bloqueados.map(contador => contador.intento.reiniciaEn));
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((reinicioMasTardio - ahora) / 1000))));
         return res.status(429).json({
-            error: 'Demasiados intentos. Espera antes de volver a intentarlo.'
+            error: 'Se alcanzó el límite temporal de solicitudes. Espera un momento y vuelve a intentarlo.'
         });
     }
+    contadores.forEach(contador => { contador.intento.pendientes += 1; });
+    res.once('finish', () => {
+        const cuentaSiempre = esSolicitudRestablecimiento || esConfiguracionMfaCorreo;
+        const fueIntentoFallido = [401, 403, 409].includes(res.statusCode) ||
+            (res.statusCode === 400 && (esDesafioMfa || esRestablecimiento));
+        const fueAccesoExitoso = res.statusCode >= 200 && res.statusCode < 300;
+        for (const contador of contadores) {
+            const intentoActual = intentosPorRuta.get(contador.clave);
+            if (!intentoActual) continue;
+            intentoActual.pendientes = Math.max(0, intentoActual.pendientes - 1);
+            if (cuentaSiempre || fueIntentoFallido) intentoActual.cantidad += 1;
+            else if (fueAccesoExitoso && contador.tipo === 'identidad') intentoActual.cantidad = 0;
+            if (intentoActual.cantidad === 0 && intentoActual.pendientes === 0) {
+                intentosPorRuta.delete(contador.clave);
+            }
+        }
+    });
     return siguientes();
 }
 
@@ -235,7 +292,150 @@ function esCorreoValido(email) {
 }
 
 function nombreValido(nombre) {
-    return /^\p{L}\p{M}*(?:[ '\u2019-]\p{L}\p{M}*)*$/u.test(nombre);
+    return /^\p{L}\p{M}*(?:[ '\u2019-]?\p{L}\p{M}*)*$/u.test(nombre);
+}
+
+function supabaseAuthSolicitado() {
+    return Boolean(process.env.SUPABASE_URL || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY);
+}
+
+function getSupabaseConfiguration() {
+    const projectUrl = process.env.SUPABASE_URL;
+    const apiKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
+    if (!projectUrl || !apiKey) return null;
+    try {
+        const url = new URL(projectUrl);
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
+        if (process.env.NODE_ENV === 'production' && url.protocol !== 'https:') return null;
+        return { url, apiKey };
+    } catch {
+        return null;
+    }
+}
+
+function getAppBaseUrl() {
+    const localDefault = process.env.NODE_ENV === 'production'
+        ? process.env.RENDER_EXTERNAL_URL
+        : `http://localhost:${process.env.PORT || 3001}`;
+    const configuredUrl = process.env.APP_BASE_URL || localDefault;
+    if (!configuredUrl) return null;
+    try {
+        const url = new URL(configuredUrl);
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
+        if (process.env.NODE_ENV === 'production' && url.protocol !== 'https:') return null;
+        return url;
+    } catch {
+        return null;
+    }
+}
+
+function getSupabaseRedirectUrl() {
+    const baseUrl = getAppBaseUrl();
+    return baseUrl ? new URL('/', baseUrl).href : null;
+}
+
+async function solicitarSupabaseAuth(endpoint, { method = 'POST', body, accessToken } = {}) {
+    const configuration = getSupabaseConfiguration();
+    if (!configuration) return null;
+    const url = new URL(`/auth/v1/${endpoint}`, configuration.url);
+    const headers = { apikey: configuration.apiKey };
+    if (body) headers['Content-Type'] = 'application/json';
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const response = await fetch(url, {
+        method,
+        headers,
+        ...(body ? { body: JSON.stringify(body) } : {}),
+        signal: AbortSignal.timeout(15000)
+    });
+    const responseText = await response.text();
+    let data = {};
+    try {
+        data = responseText ? JSON.parse(responseText) : {};
+    } catch {
+        data = {};
+    }
+    return { response, data };
+}
+
+function mensajeErrorSupabase(data, alternativa) {
+    const codigo = String(data?.code || data?.error_code || '').toLowerCase();
+    const mensaje = String(data?.msg || data?.message || data?.error_description || data?.error || '').toLowerCase();
+    if (codigo.includes('email_not_confirmed') || mensaje.includes('email not confirmed')) {
+        return 'Confirma tu correo desde el enlace que te enviamos antes de iniciar sesión.';
+    }
+    if (codigo.includes('over_email_send_rate_limit') || mensaje.includes('email rate limit')) {
+        return 'Supabase alcanzó el límite temporal de correos. Inténtalo de nuevo más tarde.';
+    }
+    if (codigo.includes('email_address_not_authorized') || mensaje.includes('email address not authorized')) {
+        return 'El correo no está autorizado por el envío de prueba de Supabase. Configura SMTP personalizado para enviar a cualquier cuenta.';
+    }
+    if (codigo.includes('over_request_rate_limit') || mensaje.includes('too many requests')) {
+        return 'Supabase limitó temporalmente las solicitudes. Espera un momento e inténtalo otra vez.';
+    }
+    return alternativa;
+}
+
+async function sincronizarPerfilSupabase(usuarioSupabase) {
+    const email = typeof usuarioSupabase?.email === 'string'
+        ? usuarioSupabase.email.trim().toLowerCase()
+        : '';
+    const supabaseUid = typeof usuarioSupabase?.id === 'string' ? usuarioSupabase.id : '';
+    if (!email || !supabaseUid || !esCorreoValido(email)) {
+        throw new Error('Supabase no devolvió una cuenta verificada válida.');
+    }
+
+    let usuario = await authStore.findUserByEmail(email);
+    if (!usuario) {
+        const catalogo = await authStore.getCatalog();
+        const generosDisponibles = new Set(catalogo.map(libro => String(libro.genero || '').trim()).filter(Boolean));
+        const metadata = usuarioSupabase.user_metadata || {};
+        let nombre = typeof metadata.nombre === 'string' ? metadata.nombre.normalize('NFC').trim() : '';
+        if (nombre.length > 80 || !nombreValido(nombre)) nombre = 'Lector';
+        const generosMetadata = Array.isArray(metadata.generosFavoritos) ? metadata.generosFavoritos : [];
+        const generosFavoritos = [...new Set(generosMetadata
+            .filter(genero => typeof genero === 'string' && generosDisponibles.has(genero.trim()))
+            .map(genero => genero.trim()))];
+        if (!generosFavoritos.length) {
+            const primerGenero = catalogo.find(libro => generosDisponibles.has(String(libro.genero || '').trim()))?.genero;
+            if (primerGenero) generosFavoritos.push(String(primerGenero).trim());
+        }
+        const administrador = process.env.ADMIN_EMAIL &&
+            email === String(process.env.ADMIN_EMAIL).trim().toLowerCase();
+        const passwordHash = await hashPassword(createSessionToken());
+        try {
+            usuario = await authStore.createUser(
+                nombre,
+                email,
+                passwordHash,
+                administrador ? 'administrador' : 'lector',
+                generosFavoritos
+            );
+        } catch (error) {
+            if (error.code !== 'SQLITE_CONSTRAINT') throw error;
+            usuario = await authStore.findUserByEmail(email);
+            if (!usuario) throw error;
+        }
+    }
+
+    const administrador = process.env.ADMIN_EMAIL &&
+        email === String(process.env.ADMIN_EMAIL).trim().toLowerCase();
+    if (administrador && usuario.rol !== 'administrador') {
+        await authStore.setUserRole(usuario.id, 'administrador');
+        usuario.rol = 'administrador';
+    }
+    await authStore.linkSupabaseUser(usuario.id, supabaseUid);
+    return usuario;
+}
+
+async function verificarContrasenaCuenta(usuario, password) {
+    if (usuario?.supabase_uid) {
+        if (!getSupabaseConfiguration()) return false;
+        const resultado = await solicitarSupabaseAuth('token?grant_type=password', {
+            body: { email: usuario.email, password }
+        });
+        return Boolean(resultado.response.ok && resultado.data.user?.id === usuario.supabase_uid);
+    }
+    return verifyPassword(password, usuario?.password_hash);
 }
 
 function hashCodigoMfaCorreo(userId, code, context = 'setup') {
@@ -328,6 +528,40 @@ app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, nex
         if (generosFavoritos.some(genero => !generosDisponibles.has(genero))) {
             return res.status(400).json({ error: 'Escoge los géneros favoritos de la lista.' });
         }
+        if (supabaseAuthSolicitado()) {
+            if (!getSupabaseConfiguration()) {
+                return res.status(503).json({ error: 'Completa SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY en la configuración local.' });
+            }
+            const redirectTo = getSupabaseRedirectUrl();
+            if (!redirectTo) {
+                return res.status(503).json({ error: 'Configura APP_BASE_URL y permite esa URL en Supabase Auth.' });
+            }
+            const query = new URLSearchParams({ redirect_to: redirectTo });
+            const resultadoSupabase = await solicitarSupabaseAuth(`signup?${query}`, {
+                body: {
+                    email,
+                    password,
+                    data: { nombre: nombreNormalizado, generosFavoritos }
+                }
+            });
+            if (!resultadoSupabase.response.ok) {
+                const status = resultadoSupabase.response.status === 429 ? 429 : 502;
+                return res.status(status).json({
+                    error: mensajeErrorSupabase(resultadoSupabase.data, 'Supabase no pudo crear la cuenta. Revisa el correo y vuelve a intentarlo.')
+                });
+            }
+            if (resultadoSupabase.data.access_token && resultadoSupabase.data.user) {
+                const usuario = await sincronizarPerfilSupabase(resultadoSupabase.data.user);
+                const token = createSessionToken();
+                await authStore.createSession(hashSessionToken(token), usuario.id, Date.now() + SESSION_DURATION_MS);
+                setSessionCookie(res, token);
+                return res.status(201).json({ usuario: usuarioPublico(usuario) });
+            }
+            return res.status(201).json({
+                confirmationRequired: true,
+                mensaje: 'Te enviamos un enlace para confirmar tu correo. Confírmalo antes de iniciar sesión.'
+            });
+        }
         if (await authStore.findUserByEmail(email)) {
             return res.status(409).json({ error: 'Ya existe una cuenta con ese correo.' });
         }
@@ -367,9 +601,26 @@ app.post('/api/auth/login', (req, res, next) => limitarIntentos(req, res, next),
     }
 
     try {
-        const usuario = await authStore.findUserByEmail(email);
-        if (!usuario || !(await verifyPassword(password, usuario.password_hash))) {
-            return res.status(401).json({ error: 'El correo o la contraseña no coinciden.' });
+        let usuario;
+        if (supabaseAuthSolicitado()) {
+            if (!getSupabaseConfiguration()) {
+                return res.status(503).json({ error: 'Completa SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY en la configuración local.' });
+            }
+            const resultadoSupabase = await solicitarSupabaseAuth('token?grant_type=password', {
+                body: { email, password }
+            });
+            if (!resultadoSupabase.response.ok || !resultadoSupabase.data.user) {
+                const mensaje = mensajeErrorSupabase(resultadoSupabase.data, 'El correo o la contraseña no coinciden.');
+                const noConfirmado = mensaje.startsWith('Confirma tu correo');
+                const limite = resultadoSupabase.response.status === 429 ? 429 : noConfirmado ? 403 : 401;
+                return res.status(limite).json({ error: mensaje });
+            }
+            usuario = await sincronizarPerfilSupabase(resultadoSupabase.data.user);
+        } else {
+            usuario = await authStore.findUserByEmail(email);
+            if (!usuario || !(await verifyPassword(password, usuario.password_hash))) {
+                return res.status(401).json({ error: 'El correo o la contraseña no coinciden.' });
+            }
         }
 
         if (usuario.mfa_enabled) {
@@ -509,7 +760,7 @@ app.post('/api/auth/mfa/email/setup', (req, res, next) => limitarIntentos(req, r
         const usuario = await getCurrentUser(req);
         if (!usuario) return res.status(401).json({ error: 'Inicia sesión para configurar MFA.' });
         const datosMfa = await authStore.getUserMfa(usuario.id);
-        if (!datosMfa || !(await verifyPassword(password, datosMfa.password_hash))) {
+        if (!datosMfa || !(await verificarContrasenaCuenta(datosMfa, password))) {
             return res.status(401).json({ error: 'La contraseña actual no coincide.' });
         }
         if (datosMfa.mfa_enabled) return res.status(409).json({ error: 'MFA ya está activo en esta cuenta.' });
@@ -571,7 +822,7 @@ app.post('/api/auth/mfa/email/disable', (req, res, next) => limitarIntentos(req,
         const usuario = await getCurrentUser(req);
         if (!usuario) return res.status(401).json({ error: 'Inicia sesión para desactivar MFA.' });
         const datosMfa = await authStore.getUserMfa(usuario.id);
-        if (!datosMfa?.mfa_enabled || !datosMfa.mfa_email_enabled || !(await verifyPassword(password, datosMfa.password_hash))) {
+        if (!datosMfa?.mfa_enabled || !datosMfa.mfa_email_enabled || !(await verificarContrasenaCuenta(datosMfa, password))) {
             return res.status(401).json({ error: 'La contraseña no coincide.' });
         }
         if (!(await authStore.disableMfa(usuario.id))) return res.status(409).json({ error: 'No se pudo desactivar MFA. Actualiza la página.' });
@@ -595,7 +846,7 @@ app.post('/api/auth/mfa/setup', (req, res, next) => limitarIntentos(req, res, ne
             return res.status(503).json({ error: 'Falta configurar MFA_ENCRYPTION_KEY en el servidor.' });
         }
         const datosMfa = await authStore.getUserMfa(usuario.id);
-        if (!datosMfa || !(await verifyPassword(password, datosMfa.password_hash))) {
+        if (!datosMfa || !(await verificarContrasenaCuenta(datosMfa, password))) {
             return res.status(401).json({ error: 'La contraseña actual no coincide.' });
         }
         if (datosMfa.mfa_enabled) {
@@ -665,7 +916,7 @@ app.post('/api/auth/mfa/disable', (req, res, next) => limitarIntentos(req, res, 
         if (!usuario) return res.status(401).json({ error: 'Inicia sesión para desactivar MFA.' });
         if (!isMfaConfigured()) return res.status(503).json({ error: 'MFA no está disponible en este servidor.' });
         const datosMfa = await authStore.getUserMfa(usuario.id);
-        if (!datosMfa?.mfa_enabled || !(await verifyPassword(password, datosMfa.password_hash))) {
+        if (!datosMfa?.mfa_enabled || !(await verificarContrasenaCuenta(datosMfa, password))) {
             return res.status(401).json({ error: 'La contraseña o el código no coinciden.' });
         }
         if (!(await verificarFactorMfa(datosMfa, codigo))) {
@@ -683,6 +934,7 @@ app.post('/api/auth/mfa/disable', (req, res, next) => limitarIntentos(req, res, 
 });
 
 app.get('/api/auth/me', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
     const token = getSessionToken(req);
     const tokenHash = hashSessionToken(token);
     if (!tokenHash) {
@@ -753,8 +1005,41 @@ app.post('/api/auth/forgot-password', (req, res, next) => limitarIntentos(req, r
     if (!esCorreoValido(email)) {
         return res.status(400).json({ error: 'Escribe un correo electrónico válido.' });
     }
+    if (supabaseAuthSolicitado()) {
+        if (!getSupabaseConfiguration()) {
+            return res.status(503).json({ error: 'Completa SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY en la configuración local.' });
+        }
+        const redirectTo = getSupabaseRedirectUrl();
+        if (!redirectTo) return res.status(503).json({ error: 'Configura APP_BASE_URL y permite esa URL en Supabase Auth.' });
+        const query = new URLSearchParams({ redirect_to: redirectTo });
+        try {
+            const resultadoSupabase = await solicitarSupabaseAuth(`recover?${query}`, { body: { email } });
+            if (!resultadoSupabase.response.ok) {
+                const status = resultadoSupabase.response.status === 429 ? 429 : 502;
+                return res.status(status).json({
+                    error: mensajeErrorSupabase(resultadoSupabase.data, 'No se pudo solicitar la recuperación. Inténtalo de nuevo.')
+                });
+            }
+            return res.status(202).json({ mensaje: PASSWORD_RESET_MESSAGE });
+        } catch (error) {
+            console.error('Error solicitando recuperación con Supabase:', error.message);
+            return res.status(503).json({ error: 'No pudimos conectar con Supabase para enviar la recuperación.' });
+        }
+    }
     const resend = getResendConfiguration();
-    if (!resend) {
+    let baseUrl = resend?.baseUrl || null;
+    const entornoLocal = process.env.NODE_ENV !== 'production';
+    if (!baseUrl && entornoLocal) {
+        try {
+            const baseLocal = new URL(process.env.APP_BASE_URL || `http://localhost:${process.env.PORT || 3001}`);
+            if (baseLocal.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(baseLocal.hostname)) {
+                baseUrl = baseLocal;
+            }
+        } catch {
+            baseUrl = null;
+        }
+    }
+    if (!resend && !baseUrl) {
         return res.status(503).json({
             error: 'La recuperación por correo todavía no está configurada.'
         });
@@ -771,8 +1056,15 @@ app.post('/api/auth/forgot-password', (req, res, next) => limitarIntentos(req, r
             tokenHash,
             Date.now() + PASSWORD_RESET_DURATION_MS
         );
-        const resetUrl = new URL('/', resend.baseUrl);
+        const resetUrl = new URL('/', baseUrl);
         resetUrl.hash = `restablecer?token=${encodeURIComponent(token)}`;
+
+        if (!resend) {
+            return res.status(202).json({
+                mensaje: 'El correo no está configurado en local. Usa el enlace local para cambiar la contraseña.',
+                enlaceLocal: resetUrl.href
+            });
+        }
 
         try {
             const respuestaCorreo = await fetch('https://api.resend.com/emails', {
@@ -797,6 +1089,14 @@ app.post('/api/auth/forgot-password', (req, res, next) => limitarIntentos(req, r
             }
         } catch (error) {
             console.error('No se pudo enviar el correo de recuperación:', error.message);
+            if (entornoLocal) {
+                return res.status(202).json({
+                    mensaje: 'No se pudo enviar el correo desde local. Usa el enlace local para cambiar la contraseña.',
+                    enlaceLocal: resetUrl.href
+                });
+            }
+            await authStore.deletePasswordReset(usuario.id, tokenHash);
+            return res.status(503).json({ error: 'No pudimos enviar el correo de recuperación. Inténtalo más tarde.' });
         }
 
         return res.status(202).json({ mensaje: PASSWORD_RESET_MESSAGE });
@@ -809,6 +1109,32 @@ app.post('/api/auth/forgot-password', (req, res, next) => limitarIntentos(req, r
 app.post('/api/auth/reset-password', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
     const token = typeof req.body?.token === 'string' ? req.body.token : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (req.body?.proveedor === 'supabase') {
+        if (!getSupabaseConfiguration()) return res.status(503).json({ error: 'Supabase no está configurado en este servidor.' });
+        if (!token || token.length > 4096) return res.status(400).json({ error: 'El enlace de recuperación no es válido o ya venció.' });
+        if (password.length < 8 || password.length > 128) {
+            return res.status(400).json({ error: 'La contraseña debe tener entre 8 y 128 caracteres.' });
+        }
+        try {
+            const resultadoSupabase = await solicitarSupabaseAuth('user', {
+                method: 'PUT',
+                accessToken: token,
+                body: { password }
+            });
+            if (!resultadoSupabase.response.ok || !resultadoSupabase.data.email) {
+                return res.status(resultadoSupabase.response.status === 429 ? 429 : 400).json({
+                    error: mensajeErrorSupabase(resultadoSupabase.data, 'El enlace de recuperación no es válido o ya venció. Solicita uno nuevo.')
+                });
+            }
+            const usuario = await authStore.findUserByEmail(String(resultadoSupabase.data.email).toLowerCase());
+            if (usuario) await authStore.deleteUserSessions(usuario.id);
+            clearSessionCookie(res);
+            return res.json({ mensaje: 'La contraseña se actualizó. Inicia sesión con tu nueva contraseña.' });
+        } catch (error) {
+            console.error('Error actualizando la contraseña con Supabase:', error.message);
+            return res.status(503).json({ error: 'No pudimos conectar con Supabase para actualizar la contraseña.' });
+        }
+    }
     const tokenHash = hashSessionToken(token);
     if (!tokenHash) {
         return res.status(400).json({ error: 'El enlace no es válido o ya venció. Solicita uno nuevo.' });
