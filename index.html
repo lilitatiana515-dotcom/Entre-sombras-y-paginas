@@ -311,6 +311,13 @@
               <label for="registerPassword">Contraseña</label>
               <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="registerPasswordHelp" required />
               <p id="registerPasswordHelp" class="password-policy-hint">Usa de 8 a 128 caracteres e incluye una mayúscula, una minúscula, un número y un símbolo.</p>
+              <ul id="registerPasswordChecklist" class="password-checklist" aria-label="Requisitos de contraseña" aria-live="polite">
+                <li data-password-check="length">Entre 8 y 128 caracteres</li>
+                <li data-password-check="uppercase">Una letra mayúscula</li>
+                <li data-password-check="lowercase">Una letra minúscula</li>
+                <li data-password-check="number">Un número</li>
+                <li data-password-check="symbol">Un símbolo, como ! o #</li>
+              </ul>
             </div>
             <button class="btn-primary" type="submit">Crear mi cuenta</button>
           </form>
@@ -343,6 +350,13 @@
               <label for="newPassword">Nueva contraseña</label>
               <input id="newPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="newPasswordHelp" required />
               <p id="newPasswordHelp" class="password-policy-hint">Usa de 8 a 128 caracteres e incluye una mayúscula, una minúscula, un número y un símbolo.</p>
+              <ul id="newPasswordChecklist" class="password-checklist" aria-label="Requisitos de contraseña nueva" aria-live="polite">
+                <li data-password-check="length">Entre 8 y 128 caracteres</li>
+                <li data-password-check="uppercase">Una letra mayúscula</li>
+                <li data-password-check="lowercase">Una letra minúscula</li>
+                <li data-password-check="number">Un número</li>
+                <li data-password-check="symbol">Un símbolo, como ! o #</li>
+              </ul>
             </div>
             <div class="form-group">
               <label for="confirmNewPassword">Repite la contraseña</label>

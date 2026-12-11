@@ -1678,16 +1678,48 @@ async function leerRespuestaCuenta(respuesta) {
   }
 }
 
+function obtenerIndicadoresContrasena(password) {
+  return {
+    length: password.length >= 8 && password.length <= 128,
+    uppercase: /\p{Lu}/u.test(password),
+    lowercase: /\p{Ll}/u.test(password),
+    number: /\p{N}/u.test(password),
+    symbol: /[\p{P}\p{S}]/u.test(password)
+  };
+}
+
+function actualizarChecklistContrasena(input, checklist) {
+  const indicadores = obtenerIndicadoresContrasena(input.value);
+  checklist.querySelectorAll("[data-password-check]").forEach(regla => {
+    const cumple = Boolean(indicadores[regla.dataset.passwordCheck]);
+    regla.classList.toggle("is-valid", cumple);
+    regla.setAttribute("aria-label", `${regla.textContent.trim()}: ${cumple ? "cumplido" : "pendiente"}`);
+  });
+  if (/^(La contraseña|Añade al menos)/.test(accountStatus.textContent)) {
+    mostrarEstadoCuenta("");
+  }
+}
+
 function validarPoliticaContrasena(password) {
-  if (password.length < 8 || password.length > 128) {
+  const indicadores = obtenerIndicadoresContrasena(password);
+  if (!indicadores.length) {
     return "La contraseña debe tener entre 8 y 128 caracteres.";
   }
-  if (!/\p{Lu}/u.test(password)) return "Añade al menos una letra mayúscula.";
-  if (!/\p{Ll}/u.test(password)) return "Añade al menos una letra minúscula.";
-  if (!/\p{N}/u.test(password)) return "Añade al menos un número.";
-  if (!/[\p{P}\p{S}]/u.test(password)) return "Añade al menos un símbolo, por ejemplo ! o #.";
+  if (!indicadores.uppercase) return "Añade al menos una letra mayúscula.";
+  if (!indicadores.lowercase) return "Añade al menos una letra minúscula.";
+  if (!indicadores.number) return "Añade al menos un número.";
+  if (!indicadores.symbol) return "Añade al menos un símbolo, por ejemplo ! o #.";
   return "";
 }
+
+const registerPasswordInput = document.getElementById("registerPassword");
+const registerPasswordChecklist = document.getElementById("registerPasswordChecklist");
+const newPasswordInput = document.getElementById("newPassword");
+const newPasswordChecklist = document.getElementById("newPasswordChecklist");
+registerPasswordInput.addEventListener("input", () => actualizarChecklistContrasena(registerPasswordInput, registerPasswordChecklist));
+newPasswordInput.addEventListener("input", () => actualizarChecklistContrasena(newPasswordInput, newPasswordChecklist));
+registerForm.addEventListener("reset", () => requestAnimationFrame(() => actualizarChecklistContrasena(registerPasswordInput, registerPasswordChecklist)));
+passwordResetForm.addEventListener("reset", () => requestAnimationFrame(() => actualizarChecklistContrasena(newPasswordInput, newPasswordChecklist)));
 
 loginTab.addEventListener("click", () => seleccionarFormularioCuenta("inicio"));
 registerTab.addEventListener("click", () => seleccionarFormularioCuenta("registro"));
