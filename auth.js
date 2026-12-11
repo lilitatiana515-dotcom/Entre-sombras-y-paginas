@@ -79,6 +79,19 @@ function createAuthStore(databasePath) {
       await run("ALTER TABLE usuarios ADD COLUMN supabase_uid TEXT");
     }
     await run("CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_supabase_uid ON usuarios(supabase_uid) WHERE supabase_uid IS NOT NULL");
+    if (!columnasUsuario.some(columna => columna.name === 'firebase_uid')) {
+      await run("ALTER TABLE usuarios ADD COLUMN firebase_uid TEXT");
+    }
+    await run("CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_firebase_uid ON usuarios(firebase_uid) WHERE firebase_uid IS NOT NULL");
+    await run(`
+      CREATE TABLE IF NOT EXISTS perfiles_firebase_pendientes (
+        firebase_uid TEXT PRIMARY KEY,
+        email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        nombre TEXT NOT NULL,
+        generos_favoritos TEXT NOT NULL DEFAULT '[]',
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
     await run(`
       CREATE TABLE IF NOT EXISTS sesiones (
         token_hash TEXT PRIMARY KEY,
@@ -276,12 +289,43 @@ function createAuthStore(databasePath) {
         generos_favoritos: JSON.stringify(generos)
       };
     },
+    updateUserFavoriteGenres(userId, generosFavoritos) {
+      const generos = [...new Set((Array.isArray(generosFavoritos) ? generosFavoritos : [])
+        .filter(genero => typeof genero === 'string')
+        .map(genero => genero.trim())
+        .filter(Boolean))];
+      return run(
+        "UPDATE usuarios SET genero_favorito = ?, generos_favoritos = ? WHERE id = ?",
+        [generos[0] || '', JSON.stringify(generos), userId]
+      );
+    },
     findUserByEmail(email) {
       return get(
-        `SELECT id, nombre, email, password_hash, rol, genero_favorito, generos_favoritos, supabase_uid, mfa_enabled, mfa_email_enabled, mfa_secret_enc,
+        `SELECT id, nombre, email, password_hash, rol, genero_favorito, generos_favoritos, supabase_uid, firebase_uid, mfa_enabled, mfa_email_enabled, mfa_secret_enc,
                 mfa_last_counter FROM usuarios WHERE email = ?`,
         [email]
       );
+    },
+    async linkFirebaseUser(userId, firebaseUid) {
+      const existing = await get("SELECT id FROM usuarios WHERE firebase_uid = ?", [firebaseUid]);
+      if (existing && existing.id !== userId) {
+        throw new Error('Esta identidad de Firebase ya está vinculada a otra cuenta local.');
+      }
+      return run("UPDATE usuarios SET firebase_uid = ? WHERE id = ?", [firebaseUid, userId]);
+    },
+    savePendingFirebaseProfile(firebaseUid, email, nombre, generosFavoritos) {
+      return run(
+        `INSERT INTO perfiles_firebase_pendientes (firebase_uid, email, nombre, generos_favoritos)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(firebase_uid) DO UPDATE SET email = excluded.email, nombre = excluded.nombre, generos_favoritos = excluded.generos_favoritos`,
+        [firebaseUid, email, nombre, JSON.stringify(generosFavoritos)]
+      );
+    },
+    getPendingFirebaseProfile(firebaseUid) {
+      return get("SELECT firebase_uid, email, nombre, generos_favoritos FROM perfiles_firebase_pendientes WHERE firebase_uid = ?", [firebaseUid]);
+    },
+    deletePendingFirebaseProfile(firebaseUid) {
+      return run("DELETE FROM perfiles_firebase_pendientes WHERE firebase_uid = ?", [firebaseUid]);
     },
     async linkSupabaseUser(userId, supabaseUid) {
       const existing = await get("SELECT id FROM usuarios WHERE supabase_uid = ?", [supabaseUid]);
@@ -292,7 +336,7 @@ function createAuthStore(databasePath) {
     },
     getUserMfa(userId) {
       return get(
-        `SELECT id, email, supabase_uid, password_hash, mfa_enabled, mfa_email_enabled, mfa_secret_enc, mfa_last_counter,
+        `SELECT id, email, supabase_uid, firebase_uid, password_hash, mfa_enabled, mfa_email_enabled, mfa_secret_enc, mfa_last_counter,
                 mfa_pending_secret_enc, mfa_pending_expires_at
          FROM usuarios WHERE id = ?`,
         [userId]
@@ -706,6 +750,15 @@ async function hashPassword(password) {
   return `scrypt$${salt.toString("base64url")}$${key.toString("base64url")}`;
 }
 
+function esContrasenaSegura(password) {
+  return typeof password === "string" &&
+    password.length >= 8 && password.length <= 128 &&
+    /\p{Lu}/u.test(password) &&
+    /\p{Ll}/u.test(password) &&
+    /\p{N}/u.test(password) &&
+    /[\p{P}\p{S}]/u.test(password);
+}
+
 async function verifyPassword(password, encodedHash) {
   if (typeof encodedHash !== "string") return false;
   const [algorithm, saltValue, keyValue, ...extra] = encodedHash.split("$");
@@ -732,6 +785,7 @@ module.exports = {
   SESSION_DURATION_MS,
   createAuthStore,
   createSessionToken,
+  esContrasenaSegura,
   hashPassword,
   hashSessionToken,
   verifyPassword

@@ -1680,6 +1680,13 @@ input[type="text"]:focus {
   font: inherit;
 }
 
+.password-policy-hint {
+  margin: -0.45rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
 .account-form input:focus-visible {
   outline: 2px solid var(--accent-gold);
   outline-offset: 2px;
@@ -1926,6 +1933,7 @@ input[type="text"]:focus {
 }
 
 .account-visitor-use-cases,
+.account-preferences,
 .account-role-use-cases {
   display: grid;
   gap: 0.65rem;
@@ -1939,11 +1947,50 @@ input[type="text"]:focus {
 }
 
 .account-visitor-use-cases h3,
+.account-preferences h3,
 .account-role-use-cases h3 {
   margin: 0;
   color: var(--accent-gold);
   font-family: 'Cinzel', serif;
   font-size: 1rem;
+}
+
+.account-preferred-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.account-preferred-genre {
+  padding: 0.32rem 0.65rem;
+  border: 1px solid rgba(199, 168, 107, 0.38);
+  border-radius: 999px;
+  background: rgba(199, 168, 107, 0.09);
+  color: var(--accent-gold);
+  font-size: 0.82rem;
+}
+
+.account-preferences-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.account-genres-editor {
+  display: grid;
+  gap: 0.65rem;
+  padding-top: 0.35rem;
+}
+
+.account-genres-editor > p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.account-preferences-status:empty {
+  display: none;
 }
 
 .account-visitor-use-cases p,

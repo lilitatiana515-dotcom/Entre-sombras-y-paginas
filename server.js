@@ -7,6 +7,7 @@ const {
     SESSION_DURATION_MS,
     createAuthStore,
     createSessionToken,
+    esContrasenaSegura,
     hashPassword,
     hashSessionToken,
     verifyPassword
@@ -299,6 +300,107 @@ function supabaseAuthSolicitado() {
     return Boolean(process.env.SUPABASE_URL || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY);
 }
 
+function authProviderSolicitado() {
+    const configured = String(process.env.AUTH_PROVIDER || '').trim().toLowerCase();
+    if (['firebase', 'supabase', 'local'].includes(configured)) return configured;
+    if (process.env.FIREBASE_API_KEY) return 'firebase';
+    if (supabaseAuthSolicitado()) return 'supabase';
+    return 'local';
+}
+
+function getFirebaseConfiguration() {
+    const apiKey = String(process.env.FIREBASE_API_KEY || '').trim();
+    return apiKey.length >= 20 && apiKey.length <= 200 ? { apiKey } : null;
+}
+
+async function solicitarFirebaseAuth(endpoint, body) {
+    const configuration = getFirebaseConfiguration();
+    if (!configuration) return null;
+    const url = new URL(`/v1/${endpoint}`, 'https://identitytoolkit.googleapis.com');
+    url.searchParams.set('key', configuration.apiKey);
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(15000)
+    });
+    const responseText = await response.text();
+    let data = {};
+    try {
+        data = responseText ? JSON.parse(responseText) : {};
+    } catch {
+        data = {};
+    }
+    return { response, data };
+}
+
+function mensajeErrorFirebase(data, alternativa) {
+    const codigo = String(data?.error?.message || data?.error?.status || '').split(':')[0].trim().toUpperCase();
+    if (codigo === 'EMAIL_EXISTS' || codigo === 'FEDERATED_USER_ID_ALREADY_LINKED') {
+        return 'Ese correo ya tiene una cuenta. Inicia sesión o solicita un nuevo enlace de confirmación.';
+    }
+    if (['INVALID_EMAIL', 'MISSING_EMAIL'].includes(codigo)) return 'Ese correo no es válido. Revisa la dirección e inténtalo otra vez.';
+    if (codigo === 'WEAK_PASSWORD' || codigo.startsWith('WEAK_PASSWORD')) return 'La contraseña debe tener al menos 8 caracteres y cumplir los requisitos de seguridad.';
+    if (['INVALID_LOGIN_CREDENTIALS', 'EMAIL_NOT_FOUND', 'INVALID_PASSWORD', 'USER_NOT_FOUND'].includes(codigo)) {
+        return 'El correo o la contraseña no coinciden.';
+    }
+    if (codigo === 'USER_DISABLED') return 'Esta cuenta está desactivada. Contacta con la administración.';
+    if (['TOO_MANY_ATTEMPTS_TRY_LATER', 'QUOTA_EXCEEDED'].includes(codigo)) return 'Firebase limitó temporalmente las solicitudes. Espera un momento e inténtalo otra vez.';
+    if (codigo === 'OPERATION_NOT_ALLOWED') return 'Activa el proveedor Correo electrónico/contraseña en Firebase Authentication.';
+    if (['INVALID_OOB_CODE', 'EXPIRED_OOB_CODE'].includes(codigo)) return 'El enlace venció o ya se utilizó. Solicita uno nuevo e inténtalo otra vez.';
+    if (codigo === 'CONFIGURATION_NOT_FOUND' || codigo === 'API_KEY_INVALID') return 'Revisa la clave web y la configuración del proyecto Firebase.';
+    return alternativa;
+}
+
+function getFirebaseContinueUrl(action) {
+    const baseUrl = getAppBaseUrl();
+    if (!baseUrl) return null;
+    const url = new URL('/', baseUrl);
+    url.searchParams.set(action === 'verify' ? 'firebaseVerified' : 'firebasePasswordReset', '1');
+    return url.href;
+}
+
+async function sincronizarPerfilFirebase(usuarioFirebase, perfil = {}) {
+    const email = typeof usuarioFirebase?.email === 'string' ? usuarioFirebase.email.trim().toLowerCase() : '';
+    const firebaseUid = typeof usuarioFirebase?.localId === 'string' ? usuarioFirebase.localId : '';
+    if (!email || !firebaseUid || !esCorreoValido(email)) throw new Error('Firebase no devolvió una cuenta válida.');
+
+    let usuario = await authStore.findUserByEmail(email);
+    if (!usuario) {
+        const catalogo = await authStore.getCatalog();
+        const generosDisponibles = new Set(catalogo.map(libro => String(libro.genero || '').trim()).filter(Boolean));
+        let nombre = typeof perfil.nombre === 'string' ? perfil.nombre.normalize('NFC').trim() :
+            typeof usuarioFirebase.displayName === 'string' ? usuarioFirebase.displayName.normalize('NFC').trim() : '';
+        if (nombre.length > 80 || !nombreValido(nombre)) nombre = 'Lector';
+        const generosEntrada = Array.isArray(perfil.generosFavoritos) ? perfil.generosFavoritos : [];
+        const generosFavoritos = [...new Set(generosEntrada
+            .filter(genero => typeof genero === 'string' && generosDisponibles.has(genero.trim()))
+            .map(genero => genero.trim()))];
+        if (!generosFavoritos.length) {
+            const primerGenero = catalogo.find(libro => generosDisponibles.has(String(libro.genero || '').trim()))?.genero;
+            if (primerGenero) generosFavoritos.push(String(primerGenero).trim());
+        }
+        const administrador = process.env.ADMIN_EMAIL && email === String(process.env.ADMIN_EMAIL).trim().toLowerCase();
+        const passwordHash = await hashPassword(createSessionToken());
+        try {
+            usuario = await authStore.createUser(nombre, email, passwordHash, administrador ? 'administrador' : 'lector', generosFavoritos);
+        } catch (error) {
+            if (error.code !== 'SQLITE_CONSTRAINT') throw error;
+            usuario = await authStore.findUserByEmail(email);
+            if (!usuario) throw error;
+        }
+    }
+
+    const administrador = process.env.ADMIN_EMAIL && email === String(process.env.ADMIN_EMAIL).trim().toLowerCase();
+    if (administrador && usuario.rol !== 'administrador') {
+        await authStore.setUserRole(usuario.id, 'administrador');
+        usuario.rol = 'administrador';
+    }
+    await authStore.linkFirebaseUser(usuario.id, firebaseUid);
+    usuario.firebase_uid = firebaseUid;
+    return usuario;
+}
+
 function getSupabaseConfiguration() {
     const projectUrl = process.env.SUPABASE_URL;
     const apiKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
@@ -360,6 +462,16 @@ async function solicitarSupabaseAuth(endpoint, { method = 'POST', body, accessTo
 function mensajeErrorSupabase(data, alternativa) {
     const codigo = String(data?.code || data?.error_code || '').toLowerCase();
     const mensaje = String(data?.msg || data?.message || data?.error_description || data?.error || '').toLowerCase();
+    if (codigo === 'email_exists' || codigo === 'user_already_exists' ||
+        mensaje.includes('already registered') || mensaje.includes('already exists')) {
+        return 'Ese correo ya tiene una cuenta. Inicia sesión o reenvía el enlace de confirmación.';
+    }
+    if (codigo.includes('email_address_invalid') || mensaje.includes('invalid email')) {
+        return 'Ese correo no es válido. Revisa la dirección e inténtalo otra vez.';
+    }
+    if (codigo.includes('weak_password') || mensaje.includes('password should')) {
+        return 'La contraseña no cumple los requisitos de Supabase. Usa una contraseña más segura.';
+    }
     if (codigo.includes('email_not_confirmed') || mensaje.includes('email not confirmed')) {
         return 'Confirma tu correo desde el enlace que te enviamos antes de iniciar sesión.';
     }
@@ -369,10 +481,15 @@ function mensajeErrorSupabase(data, alternativa) {
     if (codigo.includes('email_address_not_authorized') || mensaje.includes('email address not authorized')) {
         return 'El correo no está autorizado por el envío de prueba de Supabase. Configura SMTP personalizado para enviar a cualquier cuenta.';
     }
+    if (mensaje.includes('smtp') || mensaje.includes('sending confirmation email') ||
+        mensaje.includes('error sending email') || mensaje.includes('535 5.7.8') ||
+        mensaje.includes('username and password not accepted')) {
+        return 'Supabase no pudo enviar el correo de confirmación. Revisa el servidor SMTP, el remitente y su contraseña.';
+    }
     if (codigo.includes('over_request_rate_limit') || mensaje.includes('too many requests')) {
         return 'Supabase limitó temporalmente las solicitudes. Espera un momento e inténtalo otra vez.';
     }
-    return alternativa;
+    return codigo ? `${alternativa} (código de Supabase: ${codigo}).` : alternativa;
 }
 
 async function sincronizarPerfilSupabase(usuarioSupabase) {
@@ -428,6 +545,15 @@ async function sincronizarPerfilSupabase(usuarioSupabase) {
 }
 
 async function verificarContrasenaCuenta(usuario, password) {
+    if (usuario?.firebase_uid) {
+        if (!getFirebaseConfiguration()) return false;
+        const resultado = await solicitarFirebaseAuth('accounts:signInWithPassword', {
+            email: usuario.email,
+            password,
+            returnSecureToken: true
+        });
+        return Boolean(resultado?.response.ok && resultado.data.localId === usuario.firebase_uid);
+    }
     if (usuario?.supabase_uid) {
         if (!getSupabaseConfiguration()) return false;
         const resultado = await solicitarSupabaseAuth('token?grant_type=password', {
@@ -515,8 +641,8 @@ app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, nex
     if (!esCorreoValido(email)) {
         return res.status(400).json({ error: 'Escribe un correo electrónico válido.' });
     }
-    if (password.length < 8 || password.length > 128) {
-        return res.status(400).json({ error: 'La contraseña debe tener entre 8 y 128 caracteres.' });
+    if (!esContrasenaSegura(password)) {
+        return res.status(400).json({ error: 'La contraseña debe tener 8-128 caracteres e incluir mayúscula, minúscula, número y símbolo.' });
     }
     if (!generosFavoritos.length || generosFavoritos.length > 10) {
         return res.status(400).json({ error: 'Selecciona entre uno y diez géneros favoritos.' });
@@ -528,7 +654,54 @@ app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, nex
         if (generosFavoritos.some(genero => !generosDisponibles.has(genero))) {
             return res.status(400).json({ error: 'Escoge los géneros favoritos de la lista.' });
         }
-        if (supabaseAuthSolicitado()) {
+        if (authProviderSolicitado() === 'firebase') {
+            if (!getFirebaseConfiguration()) {
+                return res.status(503).json({ error: 'Firebase está seleccionado, pero falta FIREBASE_API_KEY en el archivo .env.' });
+            }
+            const continueUrl = getFirebaseContinueUrl('verify');
+            if (!continueUrl) return res.status(503).json({ error: 'Configura APP_BASE_URL para regresar a la página después de confirmar el correo.' });
+
+            const altaFirebase = await solicitarFirebaseAuth('accounts:signUp', {
+                email,
+                password,
+                displayName: nombreNormalizado,
+                returnSecureToken: true
+            });
+            if (!altaFirebase.response.ok || !altaFirebase.data.localId || !altaFirebase.data.idToken) {
+                const codigo = String(altaFirebase.data?.error?.message || '').split(':')[0].toUpperCase();
+                const reenviarConfirmacion = codigo === 'EMAIL_EXISTS';
+                return res.status(altaFirebase.response.status === 429 ? 429 : reenviarConfirmacion ? 409 : 400).json({
+                    error: mensajeErrorFirebase(altaFirebase.data, 'Firebase no pudo crear la cuenta. Revisa la configuración e inténtalo otra vez.'),
+                    ...(reenviarConfirmacion ? { reenviarConfirmacion: true } : {})
+                });
+            }
+
+            await authStore.savePendingFirebaseProfile(
+                altaFirebase.data.localId,
+                altaFirebase.data.email || email,
+                nombreNormalizado,
+                generosFavoritos
+            );
+
+            const correoConfirmacion = await solicitarFirebaseAuth('accounts:sendOobCode', {
+                requestType: 'VERIFY_EMAIL',
+                idToken: altaFirebase.data.idToken,
+                continueUrl
+            });
+            if (!correoConfirmacion.response.ok) {
+                console.error('Firebase creó la cuenta, pero no pudo enviar la confirmación:', correoConfirmacion.data?.error?.message || 'error desconocido');
+                return res.status(correoConfirmacion.response.status === 429 ? 429 : 502).json({
+                    error: mensajeErrorFirebase(correoConfirmacion.data, 'La cuenta se creó, pero Firebase no pudo enviar el correo. Vuelve a intentarlo con el mismo correo y usa “Reenviar enlace”.'),
+                    reenviarConfirmacion: true
+                });
+            }
+            return res.status(201).json({
+                confirmationRequired: true,
+                mensaje: 'Cuenta creada. Revisa tu correo y abre el enlace de Firebase para confirmar; después podrás iniciar sesión.'
+            });
+        }
+
+        if (authProviderSolicitado() === 'supabase') {
             if (!getSupabaseConfiguration()) {
                 return res.status(503).json({ error: 'Completa SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY en la configuración local.' });
             }
@@ -546,8 +719,15 @@ app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, nex
             });
             if (!resultadoSupabase.response.ok) {
                 const status = resultadoSupabase.response.status === 429 ? 429 : 502;
+                const codigoError = String(resultadoSupabase.data?.code || resultadoSupabase.data?.error_code || '').toLowerCase();
+                const mensajeError = String(resultadoSupabase.data?.msg || resultadoSupabase.data?.message || resultadoSupabase.data?.error_description || resultadoSupabase.data?.error || '').toLowerCase();
+                const correoPuedeEstarPendiente = codigoError.includes('email_exists') ||
+                    codigoError.includes('unexpected_failure') || mensajeError.includes('already registered') ||
+                    mensajeError.includes('already exists') || mensajeError.includes('confirmation email') ||
+                    mensajeError.includes('smtp');
                 return res.status(status).json({
-                    error: mensajeErrorSupabase(resultadoSupabase.data, 'Supabase no pudo crear la cuenta. Revisa el correo y vuelve a intentarlo.')
+                    error: mensajeErrorSupabase(resultadoSupabase.data, 'Supabase no pudo crear la cuenta. Revisa el correo y vuelve a intentarlo.'),
+                    ...(correoPuedeEstarPendiente ? { reenviarConfirmacion: true } : {})
                 });
             }
             if (resultadoSupabase.data.access_token && resultadoSupabase.data.user) {
@@ -593,6 +773,70 @@ app.post('/api/auth/register', (req, res, next) => limitarIntentos(req, res, nex
     }
 });
 
+app.post('/api/auth/resend-confirmation', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!esCorreoValido(email)) {
+        return res.status(400).json({ error: 'Escribe un correo electrónico válido.' });
+    }
+    if (authProviderSolicitado() === 'firebase') {
+        const password = typeof req.body?.password === 'string' ? req.body.password : '';
+        if (!getFirebaseConfiguration()) return res.status(503).json({ error: 'Firebase no está configurado. Falta FIREBASE_API_KEY en .env.' });
+        if (password.length < 1 || password.length > 128) return res.status(400).json({ error: 'Escribe tu contraseña para verificar la cuenta y reenviar el enlace.' });
+        const continueUrl = getFirebaseContinueUrl('verify');
+        if (!continueUrl) return res.status(503).json({ error: 'Configura APP_BASE_URL antes de reenviar el enlace.' });
+        try {
+            const acceso = await solicitarFirebaseAuth('accounts:signInWithPassword', { email, password, returnSecureToken: true });
+            if (!acceso.response.ok || !acceso.data.idToken) {
+                return res.status(401).json({ error: 'El correo o la contraseña no coinciden. Inténtalo otra vez.' });
+            }
+            const consulta = await solicitarFirebaseAuth('accounts:lookup', { idToken: acceso.data.idToken });
+            if (!consulta.response.ok) return res.status(502).json({ error: mensajeErrorFirebase(consulta.data, 'Firebase no pudo revisar la cuenta. Inténtalo más tarde.') });
+            const cuenta = consulta.data.users?.[0];
+            if (cuenta?.emailVerified) return res.json({ mensaje: 'Ese correo ya está confirmado. Puedes iniciar sesión.' });
+
+            const resultado = await solicitarFirebaseAuth('accounts:sendOobCode', {
+                requestType: 'VERIFY_EMAIL',
+                idToken: acceso.data.idToken,
+                continueUrl
+            });
+            if (!resultado.response.ok) {
+                return res.status(resultado.response.status === 429 ? 429 : 502).json({
+                    error: mensajeErrorFirebase(resultado.data, 'Firebase no pudo reenviar el enlace. Espera un momento e inténtalo otra vez.')
+                });
+            }
+            return res.json({ mensaje: 'Enviamos un nuevo enlace de confirmación. Revisa también la carpeta de correo no deseado.' });
+        } catch (error) {
+            console.error('Error reenviando confirmación de Firebase:', error.message);
+            return res.status(503).json({ error: 'No pudimos conectar con Firebase para reenviar el enlace.' });
+        }
+    }
+    if (authProviderSolicitado() !== 'supabase' || !getSupabaseConfiguration()) {
+        return res.status(503).json({ error: 'El reenvío de confirmación requiere Supabase Auth configurado.' });
+    }
+    const redirectTo = getSupabaseRedirectUrl();
+    if (!redirectTo) {
+        return res.status(503).json({ error: 'Configura APP_BASE_URL y permite esa URL en Supabase Auth.' });
+    }
+    const query = new URLSearchParams({ type: 'signup', redirect_to: redirectTo });
+    try {
+        const resultado = await solicitarSupabaseAuth(`resend?${query}`, { body: { email } });
+        if (!resultado.response.ok) {
+            const codigo = String(resultado.data?.code || resultado.data?.error_code || '').toLowerCase();
+            const mensaje = String(resultado.data?.msg || resultado.data?.message || resultado.data?.error_description || resultado.data?.error || '').toLowerCase();
+            if (codigo.includes('email_not_found') || mensaje.includes('user not found')) {
+                return res.json({ mensaje: 'Si la cuenta necesita confirmación, recibirás un nuevo enlace.' });
+            }
+            return res.status(resultado.response.status === 429 ? 429 : 502).json({
+                error: mensajeErrorSupabase(resultado.data, 'No se pudo reenviar el enlace. Revisa la configuración del correo e inténtalo más tarde.')
+            });
+        }
+        return res.json({ mensaje: 'Si la cuenta necesita confirmación, recibirás un nuevo enlace.' });
+    } catch (error) {
+        console.error('Error reenviando confirmación de Supabase:', error.message);
+        return res.status(502).json({ error: 'No pudimos conectar con Supabase para reenviar el enlace.' });
+    }
+});
+
 app.post('/api/auth/login', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
@@ -602,7 +846,40 @@ app.post('/api/auth/login', (req, res, next) => limitarIntentos(req, res, next),
 
     try {
         let usuario;
-        if (supabaseAuthSolicitado()) {
+        if (authProviderSolicitado() === 'firebase') {
+            if (!getFirebaseConfiguration()) return res.status(503).json({ error: 'Firebase está seleccionado, pero falta FIREBASE_API_KEY en .env.' });
+            const acceso = await solicitarFirebaseAuth('accounts:signInWithPassword', { email, password, returnSecureToken: true });
+            if (!acceso.response.ok || !acceso.data.idToken) {
+                const codigo = String(acceso.data?.error?.message || '').split(':')[0].toUpperCase();
+                return res.status(['TOO_MANY_ATTEMPTS_TRY_LATER', 'QUOTA_EXCEEDED'].includes(codigo) ? 429 : 401).json({
+                    error: mensajeErrorFirebase(acceso.data, 'El correo o la contraseña no coinciden.')
+                });
+            }
+            const consulta = await solicitarFirebaseAuth('accounts:lookup', { idToken: acceso.data.idToken });
+            if (!consulta.response.ok || !consulta.data.users?.[0]) {
+                return res.status(502).json({ error: mensajeErrorFirebase(consulta.data, 'Firebase no pudo validar el correo de la cuenta.') });
+            }
+            const cuentaFirebase = consulta.data.users[0];
+            if (!cuentaFirebase.emailVerified) {
+                return res.status(403).json({
+                    error: 'Confirma tu correo desde el enlace que te enviamos antes de iniciar sesión.',
+                    reenviarConfirmacion: true
+                });
+            }
+            const perfilPendiente = await authStore.getPendingFirebaseProfile(cuentaFirebase.localId);
+            let generosPendientes = [];
+            try {
+                const guardados = JSON.parse(perfilPendiente?.generos_favoritos || '[]');
+                if (Array.isArray(guardados)) generosPendientes = guardados;
+            } catch {
+                generosPendientes = [];
+            }
+            usuario = await sincronizarPerfilFirebase(cuentaFirebase, {
+                nombre: perfilPendiente?.nombre || cuentaFirebase.displayName,
+                generosFavoritos: generosPendientes
+            });
+            if (perfilPendiente) await authStore.deletePendingFirebaseProfile(cuentaFirebase.localId);
+        } else if (authProviderSolicitado() === 'supabase') {
             if (!getSupabaseConfiguration()) {
                 return res.status(503).json({ error: 'Completa SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY en la configuración local.' });
             }
@@ -952,6 +1229,34 @@ app.get('/api/auth/me', async (req, res) => {
     }
 });
 
+app.put('/api/auth/preferences', async (req, res) => {
+    try {
+        const usuario = await getCurrentUser(req);
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión para guardar tus preferencias.' });
+
+        const entrada = req.body?.generosFavoritos;
+        if (!Array.isArray(entrada) || entrada.length < 1 || entrada.length > 10 ||
+            entrada.some(genero => typeof genero !== 'string')) {
+            return res.status(400).json({ error: 'Elige entre 1 y 10 géneros.' });
+        }
+
+        const catalogo = await authStore.getCatalog();
+        const disponibles = new Set(catalogo.map(libro => String(libro.genero || '').trim()).filter(Boolean));
+        const generosFavoritos = [...new Set(entrada.map(genero => genero.trim()).filter(Boolean))];
+        if (!generosFavoritos.length || generosFavoritos.some(genero => !disponibles.has(genero))) {
+            return res.status(400).json({ error: 'Elige géneros disponibles en el catálogo.' });
+        }
+
+        await authStore.updateUserFavoriteGenres(usuario.id, generosFavoritos);
+        const tokenHash = hashSessionToken(getSessionToken(req));
+        const usuarioActualizado = await authStore.findSessionUser(tokenHash);
+        return res.json({ usuario: usuarioActualizado });
+    } catch (error) {
+        console.error('Error guardando los géneros favoritos:', error.message);
+        return res.status(500).json({ error: 'No se pudieron guardar tus géneros. Inténtalo de nuevo.' });
+    }
+});
+
 app.post('/api/auth/logout', async (req, res) => {
     const tokenHash = hashSessionToken(getSessionToken(req));
     try {
@@ -1005,7 +1310,32 @@ app.post('/api/auth/forgot-password', (req, res, next) => limitarIntentos(req, r
     if (!esCorreoValido(email)) {
         return res.status(400).json({ error: 'Escribe un correo electrónico válido.' });
     }
-    if (supabaseAuthSolicitado()) {
+    if (authProviderSolicitado() === 'firebase') {
+        if (!getFirebaseConfiguration()) return res.status(503).json({ error: 'Firebase está seleccionado, pero falta FIREBASE_API_KEY en .env.' });
+        const continueUrl = getFirebaseContinueUrl('reset');
+        if (!continueUrl) return res.status(503).json({ error: 'Configura APP_BASE_URL antes de solicitar la recuperación.' });
+        try {
+            const resultado = await solicitarFirebaseAuth('accounts:sendOobCode', {
+                requestType: 'PASSWORD_RESET',
+                email,
+                continueUrl
+            });
+            const codigo = String(resultado.data?.error?.message || '').split(':')[0].toUpperCase();
+            if (!resultado.response.ok && codigo === 'EMAIL_NOT_FOUND') {
+                return res.status(202).json({ mensaje: PASSWORD_RESET_MESSAGE });
+            }
+            if (!resultado.response.ok) {
+                return res.status(resultado.response.status === 429 ? 429 : 502).json({
+                    error: mensajeErrorFirebase(resultado.data, 'Firebase no pudo enviar el enlace de recuperación. Inténtalo de nuevo más tarde.')
+                });
+            }
+            return res.status(202).json({ mensaje: PASSWORD_RESET_MESSAGE });
+        } catch (error) {
+            console.error('Error solicitando recuperación con Firebase:', error.message);
+            return res.status(503).json({ error: 'No pudimos conectar con Firebase para enviar la recuperación.' });
+        }
+    }
+    if (authProviderSolicitado() === 'supabase') {
         if (!getSupabaseConfiguration()) {
             return res.status(503).json({ error: 'Completa SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY en la configuración local.' });
         }
@@ -1109,11 +1439,31 @@ app.post('/api/auth/forgot-password', (req, res, next) => limitarIntentos(req, r
 app.post('/api/auth/reset-password', (req, res, next) => limitarIntentos(req, res, next), async (req, res) => {
     const token = typeof req.body?.token === 'string' ? req.body.token : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (req.body?.proveedor === 'firebase') {
+        if (!getFirebaseConfiguration()) return res.status(503).json({ error: 'Firebase no está configurado en este servidor.' });
+        if (!token || token.length > 4096) return res.status(400).json({ error: 'El enlace de recuperación no es válido o ya venció.' });
+        if (!esContrasenaSegura(password)) return res.status(400).json({ error: 'La contraseña debe tener 8-128 caracteres e incluir mayúscula, minúscula, número y símbolo.' });
+        try {
+            const resultado = await solicitarFirebaseAuth('accounts:resetPassword', { oobCode: token, newPassword: password });
+            if (!resultado.response.ok || !resultado.data.email) {
+                return res.status(resultado.response.status === 429 ? 429 : 400).json({
+                    error: mensajeErrorFirebase(resultado.data, 'El enlace de recuperación no es válido o ya venció. Solicita uno nuevo.')
+                });
+            }
+            const usuario = await authStore.findUserByEmail(String(resultado.data.email).toLowerCase());
+            if (usuario) await authStore.deleteUserSessions(usuario.id);
+            clearSessionCookie(res);
+            return res.json({ mensaje: 'La contraseña se actualizó. Inicia sesión con tu nueva contraseña.' });
+        } catch (error) {
+            console.error('Error actualizando la contraseña con Firebase:', error.message);
+            return res.status(503).json({ error: 'No pudimos conectar con Firebase para actualizar la contraseña.' });
+        }
+    }
     if (req.body?.proveedor === 'supabase') {
         if (!getSupabaseConfiguration()) return res.status(503).json({ error: 'Supabase no está configurado en este servidor.' });
         if (!token || token.length > 4096) return res.status(400).json({ error: 'El enlace de recuperación no es válido o ya venció.' });
-        if (password.length < 8 || password.length > 128) {
-            return res.status(400).json({ error: 'La contraseña debe tener entre 8 y 128 caracteres.' });
+        if (!esContrasenaSegura(password)) {
+            return res.status(400).json({ error: 'La contraseña debe tener 8-128 caracteres e incluir mayúscula, minúscula, número y símbolo.' });
         }
         try {
             const resultadoSupabase = await solicitarSupabaseAuth('user', {
@@ -1139,8 +1489,8 @@ app.post('/api/auth/reset-password', (req, res, next) => limitarIntentos(req, re
     if (!tokenHash) {
         return res.status(400).json({ error: 'El enlace no es válido o ya venció. Solicita uno nuevo.' });
     }
-    if (password.length < 8 || password.length > 128) {
-        return res.status(400).json({ error: 'La contraseña debe tener entre 8 y 128 caracteres.' });
+    if (!esContrasenaSegura(password)) {
+        return res.status(400).json({ error: 'La contraseña debe tener 8-128 caracteres e incluir mayúscula, minúscula, número y símbolo.' });
     }
 
     try {
@@ -1357,10 +1707,10 @@ app.put('/api/libros/:libroId/resenas', async (req, res) => {
     if (!/\p{L}/u.test(comentario)) {
         return res.status(400).json({ error: 'La reseña debe incluir texto con al menos una letra; no puede contener solo números o símbolos.' });
     }
-    if (impactoEmocional.length < 1 || impactoEmocional.length > 120) {
-        return res.status(400).json({ error: 'Describe el impacto emocional en 1-120 caracteres.' });
+    if (impactoEmocional.length > 120) {
+        return res.status(400).json({ error: 'El impacto emocional no puede superar 120 caracteres.' });
     }
-    if (!/\p{L}/u.test(impactoEmocional)) {
+    if (impactoEmocional && !/\p{L}/u.test(impactoEmocional)) {
         return res.status(400).json({ error: 'El impacto emocional debe incluir al menos una letra.' });
     }
     try {

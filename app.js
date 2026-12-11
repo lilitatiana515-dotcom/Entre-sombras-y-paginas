@@ -1,12 +1,14 @@
 let librosDB = [];
-let estanteria = JSON.parse(localStorage.getItem("estanteriaESP")) || [];
+let estanteria = [];
 let estadosEstanteria = {};
 let cuentaAutenticada = null;
 let generosPreferidosActivos = [];
+let mostrarCatalogoCompleto = true;
 let metodoDesafioMfa = "email";
 let fichaLibroActualId = null;
 let appToastTimer = null;
 let restablecimientoUsaSupabase = false;
+let restablecimientoUsaFirebase = false;
 
 // Referencias DOM
 const gridCatalogo = document.getElementById("gridCatalogo");
@@ -18,6 +20,10 @@ const filtroGenero = document.getElementById("filtroGenero");
 const filtroTrope = document.getElementById("filtroTrope");
 const filtroIntensidad = document.getElementById("filtroIntensidad");
 const registerFavoriteGenres = document.getElementById("registerFavoriteGenres");
+const accountFavoriteGenresForm = document.getElementById("accountFavoriteGenresForm");
+const accountFavoriteGenresChoices = document.getElementById("accountFavoriteGenresChoices");
+const accountFavoriteGenresStatus = document.getElementById("accountFavoriteGenresStatus");
+const editAccountGenresButton = document.getElementById("editAccountGenresButton");
 const catalogoSection = document.getElementById("catalogo");
 const showFullCatalogButton = document.getElementById("showFullCatalogButton");
 const preferredGenresNote = document.getElementById("preferredGenresNote");
@@ -35,6 +41,7 @@ const closeAccountDialog = document.getElementById("closeAccountDialog");
 const loginForm = document.getElementById("loginForm");
 const mfaLoginForm = document.getElementById("mfaLoginForm");
 const registerForm = document.getElementById("registerForm");
+const resendConfirmationButton = document.getElementById("resendConfirmationButton");
 const forgotPasswordForm = document.getElementById("forgotPasswordForm");
 const passwordResetForm = document.getElementById("passwordResetForm");
 const loginTab = document.getElementById("loginTab");
@@ -227,8 +234,10 @@ async function cargarCatalogo() {
     librosDB = await respuesta.json();
     actualizarFiltroGeneros();
     actualizarFiltroTropes();
+    if (!accountFavoriteGenresForm.hidden) renderizarEditorGenerosCuenta();
     contadorLibros.textContent = `${librosDB.length} obras disponibles`;
-    renderizarCatalogo(librosDB);
+    actualizarAvisoGeneros();
+    aplicarFiltros();
     actualizarEstanteria();
   } catch (error) {
     console.error("Error cargando el catálogo:", error);
@@ -397,6 +406,150 @@ function actualizarFiltroGeneros() {
   }));
 }
 
+function obtenerGenerosFavoritos(usuario) {
+  let generosUsuario = usuario?.generosFavoritos ?? usuario?.generos_favoritos;
+  if (typeof generosUsuario === "string") {
+    try {
+      generosUsuario = JSON.parse(generosUsuario);
+    } catch {
+      generosUsuario = [];
+    }
+  }
+  if (!Array.isArray(generosUsuario)) {
+    const generoUnico = usuario?.generoFavorito || usuario?.genero_favorito;
+    generosUsuario = generoUnico ? [generoUnico] : [];
+  }
+  return [...new Set(generosUsuario
+    .filter(genero => typeof genero === "string")
+    .map(genero => genero.trim())
+    .filter(Boolean))];
+}
+
+function actualizarAvisoGeneros() {
+  const boton = document.getElementById("showAllGenresButton");
+  const opcionTodos = [...filtroGenero.options].find(opcion => opcion.value === "Todos");
+  if (opcionTodos) {
+    opcionTodos.textContent = cuentaAutenticada && generosPreferidosActivos.length && !mostrarCatalogoCompleto
+      ? "Mis géneros favoritos"
+      : "Todos los géneros";
+  }
+
+  if (!cuentaAutenticada || !generosPreferidosActivos.length) {
+    preferredGenresNote.hidden = true;
+    return;
+  }
+
+  preferredGenresNote.hidden = false;
+  const generos = generosPreferidosActivos.join(", ");
+  if (filtroGenero.value !== "Todos") {
+    preferredGenresText.textContent = `Filtrando por ${filtroGenero.value}. Tus géneros favoritos son: ${generos}.`;
+    boton.textContent = "Volver a mis géneros";
+  } else if (mostrarCatalogoCompleto) {
+    preferredGenresText.textContent = `Mostrando todo el catálogo. Elegiste: ${generos}.`;
+    boton.textContent = "Mostrar solo mis géneros";
+  } else {
+    preferredGenresText.textContent = `Mostrando solo tus géneros favoritos: ${generos}.`;
+    boton.textContent = "Ver catálogo completo";
+  }
+}
+
+function mostrarGenerosFavoritosCuenta(generos) {
+  const lista = document.getElementById("accountFavoriteGenresList");
+  if (!lista) return;
+  if (!generos.length) {
+    const vacio = document.createElement("p");
+    vacio.className = "account-preferences-empty";
+    vacio.textContent = "Todavía no has elegido géneros. Selecciónalos para personalizar tu catálogo.";
+    lista.replaceChildren(vacio);
+    return;
+  }
+  lista.replaceChildren(...generos.map(genero => {
+    const etiqueta = document.createElement("span");
+    etiqueta.className = "account-preferred-genre";
+    etiqueta.textContent = genero;
+    return etiqueta;
+  }));
+}
+
+function renderizarEditorGenerosCuenta(generosSeleccionados = generosPreferidosActivos) {
+  if (!accountFavoriteGenresChoices) return;
+  const seleccionados = new Set(generosSeleccionados);
+  const generos = [...new Set(librosDB
+    .map(libro => String(libro.genero || "").trim())
+    .filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "es"));
+  accountFavoriteGenresChoices.replaceChildren(...generos.map((genero, index) => {
+    const etiqueta = document.createElement("label");
+    etiqueta.className = "genre-choice";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.name = "accountGenerosFavoritos";
+    checkbox.value = genero;
+    checkbox.id = `accountFavoriteGenre${index}`;
+    checkbox.checked = seleccionados.has(genero);
+    const texto = document.createElement("span");
+    texto.textContent = genero;
+    etiqueta.append(checkbox, texto);
+    return etiqueta;
+  }));
+}
+
+editAccountGenresButton.addEventListener("click", () => {
+  renderizarEditorGenerosCuenta();
+  accountFavoriteGenresStatus.textContent = "";
+  accountFavoriteGenresForm.hidden = false;
+  editAccountGenresButton.hidden = true;
+  accountFavoriteGenresChoices.querySelector("input")?.focus();
+});
+
+document.getElementById("cancelAccountGenresButton").addEventListener("click", () => {
+  accountFavoriteGenresForm.reset();
+  accountFavoriteGenresForm.hidden = true;
+  editAccountGenresButton.hidden = false;
+  accountFavoriteGenresStatus.textContent = "";
+});
+
+accountFavoriteGenresForm.addEventListener("submit", async evento => {
+  evento.preventDefault();
+  const generosFavoritos = [...accountFavoriteGenresChoices.querySelectorAll('input[name="accountGenerosFavoritos"]:checked')]
+    .map(checkbox => checkbox.value);
+  if (!generosFavoritos.length || generosFavoritos.length > 10) {
+    accountFavoriteGenresStatus.textContent = "Elige entre uno y diez géneros.";
+    return;
+  }
+
+  const boton = accountFavoriteGenresForm.querySelector('button[type="submit"]');
+  boton.disabled = true;
+  accountFavoriteGenresStatus.textContent = "Guardando tus géneros…";
+  try {
+    const respuesta = await fetch("/api/auth/preferences", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ generosFavoritos })
+    });
+    const datos = await leerRespuestaCuenta(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudieron guardar tus géneros.");
+
+    cuentaAutenticada = datos.usuario;
+    generosPreferidosActivos = obtenerGenerosFavoritos(datos.usuario);
+    mostrarCatalogoCompleto = false;
+    filtroGenero.value = "Todos";
+    mostrarGenerosFavoritosCuenta(generosPreferidosActivos);
+    actualizarAvisoGeneros();
+    aplicarFiltros();
+    accountFavoriteGenresForm.hidden = true;
+    editAccountGenresButton.hidden = false;
+    accountFavoriteGenresStatus.textContent = "Preferencias guardadas.";
+    mostrarNotificacion("Géneros favoritos guardados. El catálogo se actualizó.");
+  } catch (error) {
+    accountFavoriteGenresStatus.textContent = error instanceof TypeError
+      ? "No pudimos conectar con el servidor. Inténtalo de nuevo."
+      : error.message;
+  } finally {
+    boton.disabled = false;
+  }
+});
+
 // Filtros combinados (con validación segura para tropes)
 function aplicarFiltros() {
   const texto = normalizarTextoBusqueda(buscador.value);
@@ -413,7 +566,7 @@ function aplicarFiltros() {
       coincideTropes;
 
     const coincideGenero = genero === "Todos"
-      ? (!generosPreferidosActivos.length || generosPreferidosActivos.includes(libro.genero))
+      ? (mostrarCatalogoCompleto || !generosPreferidosActivos.length || generosPreferidosActivos.includes(libro.genero))
       : libro.genero === genero;
     const coincideTrope = trope === "Todos" ||
       tropes.some(item => normalizarTextoBusqueda(item) === trope);
@@ -427,8 +580,7 @@ function aplicarFiltros() {
 
 buscador.addEventListener("input", aplicarFiltros);
 filtroGenero.addEventListener("change", () => {
-  generosPreferidosActivos = [];
-  preferredGenresNote.hidden = true;
+  actualizarAvisoGeneros();
   aplicarFiltros();
 });
 filtroTrope.addEventListener("change", aplicarFiltros);
@@ -580,8 +732,8 @@ async function cargarResenasLibro(libroId) {
         const puntuacion = Number(document.getElementById("reviewRating").value);
         const comentario = document.getElementById("reviewComment").value;
         const impactoEmocional = document.getElementById("reviewEmotionalImpact").value;
-        if (!/\p{L}/u.test(comentario) || !/\p{L}/u.test(impactoEmocional)) {
-          resumen.textContent = "La reseña y el impacto emocional deben incluir texto con al menos una letra; no pueden contener solo números o símbolos.";
+        if (!/\p{L}/u.test(comentario) || (impactoEmocional.trim() && !/\p{L}/u.test(impactoEmocional))) {
+          resumen.textContent = "La reseña debe incluir texto con al menos una letra; el impacto emocional, si lo escribes, también.";
           resumen.className = "review-summary is-error";
           return;
         }
@@ -1137,8 +1289,8 @@ document.getElementById("adminCancelButton").addEventListener("click", () => {
 
 async function cargarEstanteria() {
   if (!cuentaAutenticada) {
+    estanteria = [];
     estadosEstanteria = {};
-    estanteria.forEach(id => { estadosEstanteria[String(id)] = "por_leer"; });
     actualizarEstanteria();
     return;
   }
@@ -1181,17 +1333,7 @@ window.guardarEstanteria = async function(id) {
     return;
   }
 
-  const yaEstabaGuardado = estanteria.includes(id);
-  if (!estanteria.includes(id)) {
-    estanteria.push(id);
-    estadosEstanteria[String(id)] = "por_leer";
-    localStorage.setItem("estanteriaESP", JSON.stringify(estanteria));
-    actualizarEstanteria();
-  }
-  actualizarBotonesGuardar(id, false);
-  mostrarEstadoCuenta(yaEstabaGuardado
-    ? "Este libro ya estaba guardado en este equipo. Inicia sesión para sincronizarlo."
-    : "Libro guardado en este equipo. Inicia sesión para sincronizarlo entre tus dispositivos.", "success");
+  mostrarEstadoCuenta("Inicia sesión o crea una cuenta para guardar libros en tu estantería personal.", "error");
   abrirCuenta();
 };
 
@@ -1215,43 +1357,42 @@ function mostrarNotificacion(mensaje, tipo = "success") {
 }
 
 window.cambiarEstadoEstanteria = async function(id, estado) {
+  if (!cuentaAutenticada) {
+    mostrarEstadoCuenta("Inicia sesión para organizar los libros de tu estantería personal.", "error");
+    abrirCuenta();
+    return;
+  }
   estadosEstanteria[String(id)] = estado;
-  if (cuentaAutenticada) {
-    try {
-      const respuesta = await fetch(`/api/estanteria/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ estado })
-      });
-      const datos = await leerRespuestaJSON(respuesta);
-      if (!respuesta.ok) throw new Error(datos.error || "No se pudo actualizar el libro.");
-      actualizarEstanteria();
-    } catch (error) {
-      console.error("Error cambiando el estado:", error);
-      await cargarEstanteria();
-    }
-  } else {
+  try {
+    const respuesta = await fetch(`/api/estanteria/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ estado })
+    });
+    const datos = await leerRespuestaJSON(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo actualizar el libro.");
     actualizarEstanteria();
+  } catch (error) {
+    console.error("Error cambiando el estado:", error);
+    await cargarEstanteria();
   }
 };
 
 window.eliminarEstanteria = async function(id) {
-  if (cuentaAutenticada) {
-    try {
-      const respuesta = await fetch(`/api/estanteria/${id}`, { method: "DELETE" });
-      if (!respuesta.ok) {
-        const datos = await leerRespuestaJSON(respuesta);
-        throw new Error(datos.error || "No se pudo quitar el libro.");
-      }
-      await cargarEstanteria();
-    } catch (error) {
-      console.error("Error quitando el libro:", error);
+  if (!cuentaAutenticada) {
+    mostrarEstadoCuenta("Inicia sesión para quitar libros de tu estantería personal.", "error");
+    abrirCuenta();
+    return;
+  }
+  try {
+    const respuesta = await fetch(`/api/estanteria/${id}`, { method: "DELETE" });
+    if (!respuesta.ok) {
+      const datos = await leerRespuestaJSON(respuesta);
+      throw new Error(datos.error || "No se pudo quitar el libro.");
     }
-  } else {
-    estanteria = estanteria.filter(item => item !== id);
-    delete estadosEstanteria[String(id)];
-    localStorage.setItem("estanteriaESP", JSON.stringify(estanteria));
-    actualizarEstanteria();
+    await cargarEstanteria();
+  } catch (error) {
+    console.error("Error quitando el libro:", error);
   }
 };
 
@@ -1336,8 +1477,17 @@ function mostrarCasosDeUsoRol(rol) {
 }
 
 function mostrarCuenta(usuario) {
+  const cuentaAnteriorId = cuentaAutenticada?.id ?? null;
   const autenticado = Boolean(usuario);
   cuentaAutenticada = usuario;
+  if (cuentaAnteriorId !== (usuario?.id ?? null)) {
+    generosPreferidosActivos = obtenerGenerosFavoritos(usuario);
+    mostrarCatalogoCompleto = !generosPreferidosActivos.length;
+    filtroGenero.value = "Todos";
+    mostrarGenerosFavoritosCuenta(generosPreferidosActivos);
+    if (librosDB.length) aplicarFiltros();
+  }
+  actualizarAvisoGeneros();
   const mostrandoRestablecimiento = Boolean(tokenRestablecimiento);
   const accountTitle = document.getElementById("accountTitle");
   const accountSubtitle = document.getElementById("accountSubtitle");
@@ -1377,6 +1527,10 @@ function mostrarCuenta(usuario) {
     mostrarCasosDeUsoRol(usuario.rol);
     actualizarEstadoMfa();
   } else {
+    mostrarGenerosFavoritosCuenta([]);
+    accountFavoriteGenresForm.hidden = true;
+    editAccountGenresButton.hidden = false;
+    accountFavoriteGenresStatus.textContent = "";
     tokenDesafioMfa = "";
     metodoDesafioMfa = "email";
     window.reiniciarMinijuego?.();
@@ -1421,6 +1575,7 @@ function navegarAElemento(destino, hash = `#${destino.id}`) {
   if (destino.closest("#catalogo")) {
     catalogoSection.hidden = false;
     showFullCatalogButton.hidden = true;
+    aplicarTema(null);
   }
 
   const desplazar = () => {
@@ -1463,17 +1618,25 @@ document.addEventListener("click", evento => {
 });
 
 showFullCatalogButton.addEventListener("click", () => {
-  generosPreferidosActivos = [];
+  mostrarCatalogoCompleto = true;
+  buscador.value = "";
   filtroGenero.value = "Todos";
-  preferredGenresNote.hidden = true;
+  filtroTrope.value = "Todos";
+  filtroIntensidad.value = "Todos";
+  actualizarAvisoGeneros();
   aplicarFiltros();
   navegarAElemento(catalogoSection, "#catalogo");
 });
 
 document.getElementById("showAllGenresButton").addEventListener("click", () => {
-  generosPreferidosActivos = [];
-  filtroGenero.value = "Todos";
-  preferredGenresNote.hidden = true;
+  if (!generosPreferidosActivos.length) return;
+  if (filtroGenero.value !== "Todos") {
+    filtroGenero.value = "Todos";
+    mostrarCatalogoCompleto = false;
+  } else {
+    mostrarCatalogoCompleto = !mostrarCatalogoCompleto;
+  }
+  actualizarAvisoGeneros();
   aplicarFiltros();
 });
 
@@ -1487,6 +1650,7 @@ function seleccionarFormularioCuenta(modo) {
   loginForm.hidden = mostrarRegistro || mostrarSolicitudRestablecimiento || mostrarFormularioRestablecimiento || mostrarDesafioMfa;
   mfaLoginForm.hidden = !mostrarDesafioMfa;
   registerForm.hidden = !mostrarRegistro;
+  resendConfirmationButton.hidden = true;
   forgotPasswordForm.hidden = !mostrarSolicitudRestablecimiento;
   passwordResetForm.hidden = !mostrarFormularioRestablecimiento;
   loginTab.classList.toggle("is-active", !mostrarRegistro);
@@ -1499,11 +1663,30 @@ function seleccionarFormularioCuenta(modo) {
 }
 
 async function leerRespuestaCuenta(respuesta) {
+  const cuerpo = await respuesta.text();
   try {
-    return await respuesta.json();
+    return cuerpo ? JSON.parse(cuerpo) : {};
   } catch {
-    throw new Error("El servidor devolvió una respuesta inválida.");
+    const tipoContenido = respuesta.headers.get("content-type") || "";
+    if (respuesta.status === 404) {
+      throw new Error("El servidor local no reconoce esta función. Reinícialo con npm start desde la carpeta del proyecto.");
+    }
+    if (tipoContenido.includes("text/html")) {
+      throw new Error(`El servidor respondió una página web en vez de datos (HTTP ${respuesta.status}). Reinicia el servidor actualizado con npm start.`);
+    }
+    throw new Error(`No se pudo leer la respuesta del servidor (HTTP ${respuesta.status}).`);
   }
+}
+
+function validarPoliticaContrasena(password) {
+  if (password.length < 8 || password.length > 128) {
+    return "La contraseña debe tener entre 8 y 128 caracteres.";
+  }
+  if (!/\p{Lu}/u.test(password)) return "Añade al menos una letra mayúscula.";
+  if (!/\p{Ll}/u.test(password)) return "Añade al menos una letra minúscula.";
+  if (!/\p{N}/u.test(password)) return "Añade al menos un número.";
+  if (!/[\p{P}\p{S}]/u.test(password)) return "Añade al menos un símbolo, por ejemplo ! o #.";
+  return "";
 }
 
 loginTab.addEventListener("click", () => seleccionarFormularioCuenta("inicio"));
@@ -1540,9 +1723,18 @@ async function enviarFormularioCuenta(evento) {
   const textoOriginal = boton.textContent;
   boton.disabled = true;
   boton.textContent = esRegistro ? "Creando cuenta..." : "Iniciando sesión...";
+  if (esRegistro) resendConfirmationButton.hidden = true;
   mostrarEstadoCuenta("");
   const datosFormulario = Object.fromEntries(formData);
-  if (esRegistro) datosFormulario.generosFavoritos = generosFavoritos;
+  if (esRegistro) {
+    const errorContrasena = validarPoliticaContrasena(datosFormulario.password);
+    if (errorContrasena) {
+      mostrarEstadoCuenta(errorContrasena, "error");
+      document.getElementById("registerPassword").focus();
+      return;
+    }
+    datosFormulario.generosFavoritos = generosFavoritos;
+  }
 
   try {
     const respuesta = await fetch(esRegistro ? "/api/auth/register" : "/api/auth/login", {
@@ -1551,9 +1743,13 @@ async function enviarFormularioCuenta(evento) {
       body: JSON.stringify(datosFormulario)
     });
     const datos = await leerRespuestaCuenta(respuesta);
-    if (!respuesta.ok) throw new Error(datos.error || "No se pudo completar la solicitud.");
+    if (!respuesta.ok) {
+      resendConfirmationButton.hidden = !datos.reenviarConfirmacion;
+      throw new Error(datos.error || "No se pudo completar la solicitud.");
+    }
 
     if (datos.confirmationRequired) {
+      resendConfirmationButton.hidden = true;
       formulario.reset();
       seleccionarFormularioCuenta("inicio");
       mostrarEstadoCuenta(datos.mensaje || "Revisa tu correo y confirma la cuenta antes de iniciar sesión.", "success");
@@ -1610,6 +1806,39 @@ async function enviarFormularioCuenta(evento) {
 
 loginForm.addEventListener("submit", enviarFormularioCuenta);
 registerForm.addEventListener("submit", enviarFormularioCuenta);
+
+resendConfirmationButton.addEventListener("click", async () => {
+  const formularioActivo = registerForm.hidden ? loginForm : registerForm;
+  const emailInput = formularioActivo.elements.namedItem("email");
+  const passwordInput = formularioActivo.elements.namedItem("password");
+  if (!formularioActivo.reportValidity()) return;
+
+  const textoOriginal = resendConfirmationButton.textContent;
+  resendConfirmationButton.disabled = true;
+  resendConfirmationButton.textContent = "Enviando enlace...";
+  mostrarEstadoCuenta("");
+  try {
+    const respuesta = await fetch("/api/auth/resend-confirmation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: emailInput.value, password: passwordInput.value })
+    });
+    const datos = await leerRespuestaCuenta(respuesta);
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo reenviar el enlace.");
+    mostrarEstadoCuenta(datos.mensaje || "Si la cuenta necesita confirmación, recibirás un nuevo enlace.", "success");
+  } catch (error) {
+    console.error("Error reenviando confirmación:", error);
+    mostrarEstadoCuenta(
+      error instanceof TypeError
+        ? "No pudimos conectar con el servidor. Inténtalo de nuevo."
+        : error.message,
+      "error"
+    );
+  } finally {
+    resendConfirmationButton.disabled = false;
+    resendConfirmationButton.textContent = textoOriginal;
+  }
+});
 
 const registerNameInput = document.getElementById("registerName");
 registerNameInput.addEventListener("input", () => {
@@ -1683,7 +1912,7 @@ async function actualizarEstadoMfa() {
     const datos = await leerRespuestaCuenta(respuesta);
     if (!respuesta.ok) throw new Error(datos.error || "No se pudo consultar MFA.");
     if (!datos.available) {
-      statusText.textContent = "MFA necesita una clave de cifrado segura configurada en el servidor.";
+      statusText.textContent = "MFA está desactivado.";
       setupGate.hidden = true;
       enableButton.hidden = true;
       setupForm.hidden = true;
@@ -1705,7 +1934,7 @@ async function actualizarEstadoMfa() {
     } else {
       statusText.textContent = datos.emailAvailable
         ? "MFA está desactivado. Puedes proteger tu cuenta con un código de un solo uso enviado a tu correo."
-        : "MFA por correo requiere configurar el envío seguro de correo en el servidor.";
+        : "MFA está desactivado.";
       setupGate.hidden = !datos.emailAvailable;
       enableButton.hidden = !datos.emailAvailable;
       setupForm.hidden = true;
@@ -1922,6 +2151,12 @@ passwordResetForm.addEventListener("submit", async evento => {
   evento.preventDefault();
   const nueva = document.getElementById("newPassword").value;
   const confirmacion = document.getElementById("confirmNewPassword").value;
+  const errorContrasena = validarPoliticaContrasena(nueva);
+  if (errorContrasena) {
+    mostrarEstadoCuenta(errorContrasena, "error");
+    document.getElementById("newPassword").focus();
+    return;
+  }
   if (nueva !== confirmacion) {
     mostrarEstadoCuenta("Las contraseñas no coinciden.", "error");
     return;
@@ -1939,6 +2174,7 @@ passwordResetForm.addEventListener("submit", async evento => {
       body: JSON.stringify({
         token: document.getElementById("passwordResetToken").value,
         password: nueva,
+        ...(restablecimientoUsaFirebase ? { proveedor: "firebase" } : {}),
         ...(restablecimientoUsaSupabase ? { proveedor: "supabase" } : {})
       })
     });
@@ -1946,6 +2182,7 @@ passwordResetForm.addEventListener("submit", async evento => {
     if (!respuesta.ok) throw new Error(datos.error || "No se pudo cambiar la contraseña.");
 
     tokenRestablecimiento = "";
+    restablecimientoUsaFirebase = false;
     restablecimientoUsaSupabase = false;
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
     passwordResetForm.reset();
@@ -2018,8 +2255,29 @@ const parametrosSupabaseAuth = new URLSearchParams(window.location.hash.slice(1)
 const tipoSupabaseAuth = parametrosSupabaseAuth.get("type");
 const tokenSupabaseAuth = parametrosSupabaseAuth.get("access_token") || "";
 const errorSupabaseAuth = parametrosSupabaseAuth.get("error_code") || parametrosSupabaseAuth.get("error");
+const parametrosFirebaseAuth = new URLSearchParams(window.location.search);
+const modoFirebaseAuth = parametrosFirebaseAuth.get("mode") || "";
+const tokenFirebaseAuth = parametrosFirebaseAuth.get("oobCode") || "";
 tokenRestablecimiento = parametrosRestablecimiento?.get("token") || "";
-if (errorSupabaseAuth) {
+if (modoFirebaseAuth === "resetPassword" && tokenFirebaseAuth) {
+  tokenRestablecimiento = tokenFirebaseAuth;
+  restablecimientoUsaFirebase = true;
+  document.getElementById("passwordResetToken").value = tokenRestablecimiento;
+  window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+  abrirCuenta();
+  seleccionarFormularioCuenta("restablecer");
+} else if (parametrosFirebaseAuth.get("firebaseVerified") === "1") {
+  window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+  window.setTimeout(() => window.reiniciarMinijuego?.(), 0);
+  abrirCuenta();
+  seleccionarFormularioCuenta("inicio");
+  mostrarEstadoCuenta("Correo confirmado. Ya puedes iniciar sesión con tu cuenta.", "success");
+} else if (parametrosFirebaseAuth.get("firebasePasswordReset") === "1") {
+  window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+  abrirCuenta();
+  seleccionarFormularioCuenta("inicio");
+  mostrarEstadoCuenta("La contraseña se actualizó. Inicia sesión con tu nueva contraseña.", "success");
+} else if (errorSupabaseAuth) {
   const descripcion = parametrosSupabaseAuth.get("error_description") || "";
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
   abrirCuenta();

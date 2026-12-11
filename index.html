@@ -103,7 +103,7 @@
       </div>
         <div id="preferredGenresNote" class="preferred-genres-note" hidden>
           <p id="preferredGenresText" role="status" aria-live="polite"></p>
-          <button id="showAllGenresButton" class="account-text-button" type="button">Mostrar todos los géneros</button>
+          <button id="showAllGenresButton" class="account-text-button" type="button">Ver catálogo completo</button>
         </div>
       
       <div class="filtros-bar">
@@ -294,7 +294,6 @@
           </form>
 
           <form id="registerForm" class="account-form" role="tabpanel" aria-labelledby="registerTab" hidden>
-            <p class="account-role-note">Las cuentas nuevas empiezan como <strong>Lector</strong>. Un administrador puede asignar los roles de Editor o Administrador.</p>
             <div class="form-group">
               <label for="registerName">Nombre</label>
               <input id="registerName" name="nombre" type="text" autocomplete="name" maxlength="80" required />
@@ -309,11 +308,13 @@
               <div id="registerFavoriteGenres" class="genre-choice-list"></div>
             </fieldset>
             <div class="form-group">
-              <label for="registerPassword">Contraseña (mínimo 8 caracteres)</label>
-              <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+              <label for="registerPassword">Contraseña</label>
+              <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="registerPasswordHelp" required />
+              <p id="registerPasswordHelp" class="password-policy-hint">Usa de 8 a 128 caracteres e incluye una mayúscula, una minúscula, un número y un símbolo.</p>
             </div>
             <button class="btn-primary" type="submit">Crear mi cuenta</button>
           </form>
+          <button id="resendConfirmationButton" class="account-text-button" type="button" hidden>Reenviar enlace de confirmación</button>
 
           <section class="account-visitor-use-cases" aria-labelledby="visitorUseCasesTitle">
             <h3 id="visitorUseCasesTitle">Como visitante</h3>
@@ -326,7 +327,7 @@
           </section>
 
           <form id="forgotPasswordForm" class="account-form" hidden>
-            <p>Escribe el correo de tu cuenta. Si existe, recibirás un enlace privado para crear una contraseña nueva. En desarrollo local, aparecerá aquí un enlace de prueba.</p>
+            <p>Escribe el correo de tu cuenta. Si existe, recibirás un enlace privado para crear una contraseña nueva.</p>
             <div class="form-group">
               <label for="forgotPasswordEmail">Correo electrónico</label>
               <input id="forgotPasswordEmail" name="email" type="email" autocomplete="email" maxlength="254" required />
@@ -340,7 +341,8 @@
             <p>Elige una contraseña nueva para volver a tu estantería.</p>
             <div class="form-group">
               <label for="newPassword">Nueva contraseña</label>
-              <input id="newPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+              <input id="newPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="newPasswordHelp" required />
+              <p id="newPasswordHelp" class="password-policy-hint">Usa de 8 a 128 caracteres e incluye una mayúscula, una minúscula, un número y un símbolo.</p>
             </div>
             <div class="form-group">
               <label for="confirmNewPassword">Repite la contraseña</label>
@@ -361,6 +363,20 @@
               <span>Tu rol</span>
               <span id="accountRoleBadge" class="role-badge" aria-live="polite"></span>
             </div>
+          </section>
+          <section class="account-preferences" aria-labelledby="accountFavoriteGenresTitle">
+            <h3 id="accountFavoriteGenresTitle">Tus géneros favoritos</h3>
+            <div id="accountFavoriteGenresList" class="account-preferred-genres" aria-live="polite"></div>
+            <button id="editAccountGenresButton" class="account-text-button" type="button">Elegir géneros</button>
+            <form id="accountFavoriteGenresForm" class="account-form account-genres-editor" hidden>
+              <p>Elige entre uno y diez géneros. Puedes volver a cambiarlos cuando quieras.</p>
+              <div id="accountFavoriteGenresChoices" class="genre-choice-list"></div>
+              <p id="accountFavoriteGenresStatus" class="account-preferences-status" role="status" aria-live="polite"></p>
+              <div class="account-security-actions">
+                <button class="btn-primary" type="submit">Guardar mis géneros</button>
+                <button id="cancelAccountGenresButton" class="btn-secondary" type="button">Cancelar</button>
+              </div>
+            </form>
           </section>
           <section class="account-role-use-cases" aria-labelledby="accountRoleUseCasesTitle">
             <h3 id="accountRoleUseCasesTitle">Tus funciones en la página</h3>

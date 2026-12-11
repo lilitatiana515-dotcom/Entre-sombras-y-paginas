@@ -7,6 +7,7 @@ const sqlite3 = require("sqlite3").verbose();
 const {
   createAuthStore,
   createSessionToken,
+  esContrasenaSegura,
   hashPassword,
   hashSessionToken,
   verifyPassword
@@ -19,6 +20,17 @@ test("passwords are hashed and only the matching password verifies", async () =>
   assert.equal(await verifyPassword("LecturaSegura123", hash), true);
   assert.equal(await verifyPassword("OtraContraseña123", hash), false);
   assert.equal(await verifyPassword("LecturaSegura123", "invalid"), false);
+});
+
+test("new passwords require length, uppercase, lowercase, number, and symbol", () => {
+  assert.equal(esContrasenaSegura("ClaveSegura123!"), true);
+  assert.equal(esContrasenaSegura("Clave123!"), true);
+  assert.equal(esContrasenaSegura("clave segura123!"), false);
+  assert.equal(esContrasenaSegura("CLAVESEGURA123!"), false);
+  assert.equal(esContrasenaSegura("ClaveSegura!"), false);
+  assert.equal(esContrasenaSegura("ClaveSegura123"), false);
+  assert.equal(esContrasenaSegura("Aa1!abc"), false);
+  assert.equal(esContrasenaSegura(`Aa1!${"x".repeat(125)}`), false);
 });
 
 test("account sessions persist across database reopen and expire", async t => {
@@ -89,6 +101,54 @@ test("user roles can be stored and changed", async t => {
 
   assert.equal(updated.changes, 1);
   assert.equal(users[0].rol, "administrador");
+});
+
+test("favorite genres remain attached to the account session", async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "entre-sombras-genres-"));
+  const databasePath = path.join(directory, "genres.db");
+  const store = createAuthStore(databasePath);
+  t.after(async () => {
+    await store.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await store.initialize();
+  const favorites = ["Dark Romance", "Misterio"];
+  const user = await store.createUser(
+    "Lectora",
+    "lectora-generos@example.com",
+    await hashPassword("LecturaSegura123"),
+    "lector",
+    favorites
+  );
+  const tokenHash = hashSessionToken(createSessionToken());
+  await store.createSession(tokenHash, user.id, Date.now() + 60_000);
+
+  const sessionUser = await store.findSessionUser(tokenHash);
+  assert.deepEqual(JSON.parse(sessionUser.generos_favoritos), favorites);
+});
+
+test("existing accounts can update and persist favorite genres", async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "entre-sombras-update-genres-"));
+  const databasePath = path.join(directory, "genres.db");
+  const store = createAuthStore(databasePath);
+  t.after(async () => {
+    await store.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await store.initialize();
+  const user = await store.createUser(
+    "Lectora existente",
+    "lectora-existente@example.com",
+    await hashPassword("LecturaSegura123")
+  );
+  const updated = await store.updateUserFavoriteGenres(user.id, ["Fantasía", "Misterio", "Fantasía"]);
+  const storedUser = await store.findUserByEmail(user.email);
+
+  assert.equal(updated.changes, 1);
+  assert.equal(storedUser.genero_favorito, "Fantasía");
+  assert.deepEqual(JSON.parse(storedUser.generos_favoritos), ["Fantasía", "Misterio"]);
 });
 
 test("password reset links are single-use, expire, and invalidate account sessions", async t => {
